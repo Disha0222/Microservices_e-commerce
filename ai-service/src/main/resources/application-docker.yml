@@ -1,0 +1,8 @@
+eureka:
+  client:
+    service-url:
+      defaultZone: http://eureka-server:8761/eureka
+
+app:
+  ai:
+    vector-store-path: /app/data/vector-store.json

@@ -1,0 +1,82 @@
+server:
+  port: ${PORT:8085}
+
+spring:
+  application:
+    name: ai-service
+  ai:
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      chat:
+        options:
+          model: ${OLLAMA_MODEL:llama3.2}
+      embedding:
+        options:
+          model: ${OLLAMA_EMBEDDING_MODEL:nomic-embed-text}
+    google:
+      genai:
+        api-key: ${AI_API_KEY:}
+        chat:
+          options:
+            model: ${AI_MODEL:gemini-2.5-flash}
+        embedding:
+          api-key: ${AI_API_KEY:}
+          text:
+            options:
+              model: ${AI_EMBEDDING_MODEL:gemini-embedding-001}
+  cloud:
+    loadbalancer:
+      cache:
+        ttl: 5s
+    openfeign:
+      client:
+        config:
+          default:
+            connect-timeout: 2000
+            read-timeout: 4000
+
+eureka:
+  client:
+    enabled: ${EUREKA_ENABLED:true}
+    registry-fetch-interval-seconds: 5
+    service-url:
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 10
+
+clients:
+  product-service:
+    url: ${PRODUCT_SERVICE_URL:}
+
+app:
+  ai:
+    provider: ${AI_PROVIDER:demo}
+    model: ${AI_MODEL:gemini-2.5-flash}
+    embedding-model: ${AI_EMBEDDING_MODEL:gemini-embedding-001}
+    api-key: ${AI_API_KEY:}
+    vector-store-path: ${VECTOR_STORE_PATH:data/vector-store.json}
+    reindex-interval-ms: ${AI_REINDEX_INTERVAL_MS:600000}
+  rate-limit:
+    ai-per-minute: ${AI_RATE_LIMIT_PER_MIN:20}
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 15s
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: 8s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always

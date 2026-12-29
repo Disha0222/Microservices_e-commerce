@@ -1,0 +1,3 @@
+app:
+  ai:
+    vector-store-path: /app/data/vector-store.json
