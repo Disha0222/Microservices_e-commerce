@@ -1,0 +1,76 @@
+package com.shopmesh.payment.service;
+
+import com.shopmesh.payment.dto.PaymentRequest;
+import com.shopmesh.payment.dto.PaymentResponse;
+import com.shopmesh.payment.entity.Payment;
+import com.shopmesh.payment.entity.PaymentStatus;
+import com.shopmesh.payment.repository.PaymentRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.access.AccessDeniedException;
+
+import java.math.BigDecimal;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class PaymentServiceTest {
+
+    @Mock
+    private PaymentRepository paymentRepository;
+
+    private PaymentService paymentService;
+
+    @BeforeEach
+    void setUp() {
+        paymentService = new PaymentService(paymentRepository);
+    }
+
+    @Test
+    void processPaymentSucceeds() {
+        when(paymentRepository.findByOrderId(10L)).thenReturn(Optional.empty());
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> {
+            Payment p = inv.getArgument(0);
+            p.setId(1L);
+            return p;
+        });
+
+        PaymentResponse res = paymentService.processPayment(
+                new PaymentRequest(10L, 4L, new BigDecimal("1799.00"), false));
+
+        assertThat(res.status()).isEqualTo(PaymentStatus.SUCCEEDED);
+        assertThat(res.transactionRef()).startsWith("TXN-");
+    }
+
+    @Test
+    void processPaymentSimulatedFailureRecordsFailed() {
+        when(paymentRepository.findByOrderId(11L)).thenReturn(Optional.empty());
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> {
+            Payment p = inv.getArgument(0);
+            p.setId(2L);
+            return p;
+        });
+
+        PaymentResponse res = paymentService.processPayment(
+                new PaymentRequest(11L, 4L, new BigDecimal("1799.00"), true));
+
+        assertThat(res.status()).isEqualTo(PaymentStatus.FAILED);
+        assertThat(res.failureReason()).isNotBlank();
+    }
+
+    @Test
+    void nonOwnerCannotViewPayment() {
+        Payment payment = new Payment(10L, 4L, new BigDecimal("1799.00"), PaymentStatus.SUCCEEDED, "TXN-1", null);
+        when(paymentRepository.findByOrderId(10L)).thenReturn(Optional.of(payment));
+
+        assertThatThrownBy(() -> paymentService.getPaymentByOrderId(10L, 99L, false))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+}
