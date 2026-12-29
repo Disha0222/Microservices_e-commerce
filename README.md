@@ -1,6 +1,7 @@
 # ShopMesh — Microservices E-Commerce Platform with Generative AI
 
-[![ShopMesh CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
+[![ShopMesh CI](https://github.com/Disha0222/Microservices_e-commerce/actions/workflows/ci.yml/badge.svg)](https://github.com/Disha0222/Microservices_e-commerce/actions/workflows/ci.yml)
+[![Storefront Pages](https://img.shields.io/badge/Live%20Frontend-GitHub%20Pages-10b981)](https://disha0222.github.io/Microservices_e-commerce/)
 
 **ShopMesh** is a production-structured Java 21 / Spring Boot 4.2 microservices e-commerce platform covering the complete customer lifecycle **from catalog search and ordering through mock payment and live shipment delivery tracking**, enriched with a dedicated **Spring AI Generative AI microservice** (description copywriter, natural language catalog search, and RAG shopping assistant).
 
