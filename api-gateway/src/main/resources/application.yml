@@ -1,0 +1,63 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    loadbalancer:
+      cache:
+        ttl: 5s
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: user-service-auth
+              uri: ${USER_SERVICE_URI:lb://user-service}
+              predicates:
+                - Path=/api/auth/**,/api/users/**
+            - id: product-service
+              uri: ${PRODUCT_SERVICE_URI:lb://product-service}
+              predicates:
+                - Path=/api/products/**
+            - id: order-service
+              uri: ${ORDER_SERVICE_URI:lb://order-service}
+              predicates:
+                - Path=/api/orders/**
+            - id: payment-service
+              uri: ${PAYMENT_SERVICE_URI:lb://payment-service}
+              predicates:
+                - Path=/api/payments/**
+            - id: delivery-service
+              uri: ${DELIVERY_SERVICE_URI:lb://delivery-service}
+              predicates:
+                - Path=/api/deliveries/**
+            - id: ai-service
+              uri: ${AI_SERVICE_URI:lb://ai-service}
+              predicates:
+                - Path=/api/ai/**
+
+eureka:
+  client:
+    enabled: ${EUREKA_ENABLED:true}
+    registry-fetch-interval-seconds: 5
+    service-url:
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 10
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:shopmesh_dev_secret_key_change_me_minimum_32_characters_long}
+  cors:
+    allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5500,http://localhost:3000,http://localhost:80}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+  endpoint:
+    health:
+      show-details: always
