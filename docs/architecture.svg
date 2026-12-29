@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620">
+  <defs>
+    <style>
+      .bg { fill: #0f172a; }
+      .box { fill: #1e293b; stroke: #3b82f6; stroke-width: 2; rx: 10; }
+      .infra { fill: #1e293b; stroke: #10b981; stroke-width: 2; rx: 10; }
+      .db { fill: #172554; stroke: #60a5fa; stroke-width: 1.5; rx: 8; }
+      .ai { fill: #1e293b; stroke: #a855f7; stroke-width: 2; rx: 10; }
+      .title { fill: #f8fafc; font: 700 15px system-ui, sans-serif; text-anchor: middle; }
+      .sub { fill: #94a3b8; font: 400 12px system-ui, sans-serif; text-anchor: middle; }
+      .line { stroke: #64748b; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+      .dashed { stroke: #10b981; stroke-width: 1.5; stroke-dasharray: 5,4; fill: none; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+    </marker>
+  </defs>
+  <rect class="bg" width="1120" height="620"/>
+  <text x="560" y="34" class="title" font-size="20">ShopMesh Microservices &amp; Generative AI Architecture</text>
+
+  <rect class="infra" x="430" y="56" width="260" height="58"/>
+  <text x="560" y="81" class="title">Client / Frontend / Postman</text>
+  <text x="560" y="100" class="sub">Static UI / Swagger / Caddy HTTPS (:80/:443)</text>
+
+  <rect class="infra" x="380" y="146" width="360" height="64"/>
+  <text x="560" y="172" class="title">API Gateway (:8080)</text>
+  <text x="560" y="192" class="sub">JWT Filter, X-User-Id/Role, CORS, /internal/** Blocked</text>
+
+  <rect class="infra" x="830" y="146" width="240" height="64"/>
+  <text x="950" y="172" class="title">Eureka Server (:8761)</text>
+  <text x="950" y="192" class="sub">Service Discovery Registry</text>
+
+  <line class="line" x1="560" y1="114" x2="560" y2="146"/>
+  <line class="dashed" x1="740" y1="178" x2="830" y2="178"/>
+
+  <!-- Services row -->
+  <rect class="box" x="30" y="275" width="165" height="90"/>
+  <text x="112" y="305" class="title">user-service</text>
+  <text x="112" y="325" class="sub">:8081 | Register, Login</text>
+  <text x="112" y="343" class="sub">JWT, BCrypt, Rate Limit</text>
+
+  <rect class="box" x="210" y="275" width="165" height="90"/>
+  <text x="292" y="305" class="title">product-service</text>
+  <text x="292" y="325" class="sub">:8082 | Catalog, Search</text>
+  <text x="292" y="343" class="sub">Atomic Stock Reserve</text>
+
+  <rect class="box" x="390" y="275" width="165" height="90"/>
+  <text x="472" y="305" class="title">order-service</text>
+  <text x="472" y="325" class="sub">:8083 | Feign +</text>
+  <text x="472" y="343" class="sub">Resilience4j + Comp.</text>
+
+  <rect class="box" x="570" y="275" width="165" height="90"/>
+  <text x="652" y="305" class="title">payment-service</text>
+  <text x="652" y="325" class="sub">:8084 | Mock Payments</text>
+  <text x="652" y="343" class="sub">Refunds &amp; Receipts</text>
+
+  <rect class="box" x="750" y="275" width="165" height="90"/>
+  <text x="832" y="305" class="title">delivery-service</text>
+  <text x="832" y="325" class="sub">:8086 | Shipments</text>
+  <text x="832" y="343" class="sub">Tracking &amp; Events</text>
+
+  <rect class="ai" x="930" y="275" width="165" height="90"/>
+  <text x="1012" y="305" class="title">ai-service</text>
+  <text x="1012" y="325" class="sub">:8085 | Spring AI</text>
+  <text x="1012" y="343" class="sub">Copy, NL Search, RAG</text>
+
+  <!-- Gateway to Services -->
+  <line class="line" x1="430" y1="210" x2="112" y2="275"/>
+  <line class="line" x1="470" y1="210" x2="292" y2="275"/>
+  <line class="line" x1="530" y1="210" x2="472" y2="275"/>
+  <line class="line" x1="590" y1="210" x2="652" y2="275"/>
+  <line class="line" x1="650" y1="210" x2="832" y2="275"/>
+  <line class="line" x1="700" y1="210" x2="1012" y2="275"/>
+
+  <!-- Databases & Stores -->
+  <rect class="db" x="45" y="425" width="135" height="62"/>
+  <text x="112" y="452" class="title" font-size="13">user_db</text>
+  <text x="112" y="470" class="sub">MySQL 8 + Flyway</text>
+
+  <rect class="db" x="225" y="425" width="135" height="62"/>
+  <text x="292" y="452" class="title" font-size="13">product_db</text>
+  <text x="292" y="470" class="sub">MySQL 8 + Flyway</text>
+
+  <rect class="db" x="405" y="425" width="135" height="62"/>
+  <text x="472" y="452" class="title" font-size="13">order_db</text>
+  <text x="472" y="470" class="sub">MySQL 8 + Flyway</text>
+
+  <rect class="db" x="585" y="425" width="135" height="62"/>
+  <text x="652" y="452" class="title" font-size="13">payment_db</text>
+  <text x="652" y="470" class="sub">MySQL 8 + Flyway</text>
+
+  <rect class="db" x="765" y="425" width="135" height="62"/>
+  <text x="832" y="452" class="title" font-size="13">delivery_db</text>
+  <text x="832" y="470" class="sub">MySQL 8 + Flyway</text>
+
+  <rect class="ai" x="935" y="425" width="155" height="62"/>
+  <text x="1012" y="452" class="title" font-size="13">SimpleVectorStore</text>
+  <text x="1012" y="470" class="sub">Gemini / Ollama / Demo</text>
+
+  <line class="line" x1="112" y1="365" x2="112" y2="425"/>
+  <line class="line" x1="292" y1="365" x2="292" y2="425"/>
+  <line class="line" x1="472" y1="365" x2="472" y2="425"/>
+  <line class="line" x1="652" y1="365" x2="652" y2="425"/>
+  <line class="line" x1="832" y1="365" x2="832" y2="425"/>
+  <line class="line" x1="1012" y1="365" x2="1012" y2="425"/>
+
+  <text x="560" y="545" class="sub">Inter-service OpenFeign calls (Resilience4j timeouts &amp; circuit breakers): order-service -&gt; product-service, payment-service, delivery-service | delivery-service -&gt; order-service | ai-service -&gt; product-service</text>
+  <text x="560" y="570" class="sub">Private Docker bridge network: only API Gateway / Caddy reverse proxy are publicly exposed.</text>
+</svg>
