@@ -1,0 +1,187 @@
+# Render Blueprint for ShopMesh Microservices
+# Note: Provide external managed MySQL credentials (e.g., Aiven / TiDB Cloud) in Render Environment Groups.
+# For low-cost / free PaaS limits, deploy on a single VM with docker-compose.yml + docker-compose.prod.yml.
+
+services:
+  - type: web
+    name: shopmesh-eureka
+    runtime: docker
+    dockerfilePath: eureka-server/Dockerfile
+    dockerContext: .
+    envVars:
+      - key: JAVA_OPTS
+        value: "-XX:+UseContainerSupport -Xmx256m"
+
+  - type: web
+    name: shopmesh-user-service
+    runtime: docker
+    dockerfilePath: user-service/Dockerfile
+    dockerContext: .
+    envVars:
+      - key: EUREKA_ENABLED
+        value: "false"
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+
+  - type: web
+    name: shopmesh-product-service
+    runtime: docker
+    dockerfilePath: product-service/Dockerfile
+    dockerContext: .
+    envVars:
+      - key: EUREKA_ENABLED
+        value: "false"
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+
+  - type: web
+    name: shopmesh-payment-service
+    runtime: docker
+    dockerfilePath: payment-service/Dockerfile
+    dockerContext: .
+    envVars:
+      - key: EUREKA_ENABLED
+        value: "false"
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+
+  - type: web
+    name: shopmesh-delivery-service
+    runtime: docker
+    dockerfilePath: delivery-service/Dockerfile
+    dockerContext: .
+    envVars:
+      - key: EUREKA_ENABLED
+        value: "false"
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: ORDER_SERVICE_URL
+        fromService:
+          type: web
+          name: shopmesh-order-service
+          property: url
+
+  - type: web
+    name: shopmesh-order-service
+    runtime: docker
+    dockerfilePath: order-service/Dockerfile
+    dockerContext: .
+    envVars:
+      - key: EUREKA_ENABLED
+        value: "false"
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: PRODUCT_SERVICE_URL
+        fromService:
+          type: web
+          name: shopmesh-product-service
+          property: url
+      - key: PAYMENT_SERVICE_URL
+        fromService:
+          type: web
+          name: shopmesh-payment-service
+          property: url
+      - key: DELIVERY_SERVICE_URL
+        fromService:
+          type: web
+          name: shopmesh-delivery-service
+          property: url
+
+  - type: web
+    name: shopmesh-ai-service
+    runtime: docker
+    dockerfilePath: ai-service/Dockerfile
+    dockerContext: .
+    envVars:
+      - key: EUREKA_ENABLED
+        value: "false"
+      - key: AI_PROVIDER
+        value: "google-genai"
+      - key: AI_MODEL
+        value: "gemini-2.5-flash"
+      - key: AI_API_KEY
+        sync: false
+      - key: PRODUCT_SERVICE_URL
+        fromService:
+          type: web
+          name: shopmesh-product-service
+          property: url
+
+  - type: web
+    name: shopmesh-gateway
+    runtime: docker
+    dockerfilePath: api-gateway/Dockerfile
+    dockerContext: .
+    envVars:
+      - key: EUREKA_ENABLED
+        value: "false"
+      - key: JWT_SECRET
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: USER_SERVICE_URI
+        fromService:
+          type: web
+          name: shopmesh-user-service
+          property: url
+      - key: PRODUCT_SERVICE_URI
+        fromService:
+          type: web
+          name: shopmesh-product-service
+          property: url
+      - key: ORDER_SERVICE_URI
+        fromService:
+          type: web
+          name: shopmesh-order-service
+          property: url
+      - key: PAYMENT_SERVICE_URI
+        fromService:
+          type: web
+          name: shopmesh-payment-service
+          property: url
+      - key: DELIVERY_SERVICE_URI
+        fromService:
+          type: web
+          name: shopmesh-delivery-service
+          property: url
+      - key: AI_SERVICE_URI
+        fromService:
+          type: web
+          name: shopmesh-ai-service
+          property: url
+
+  - type: static
+    name: shopmesh-frontend
+    staticPublishPath: frontend

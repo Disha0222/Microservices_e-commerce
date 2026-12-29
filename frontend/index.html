@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ShopMesh | Microservices &amp; GenAI E-Commerce</title>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <span class="logo-dot"></span>
+            <div>
+                <h1>ShopMesh</h1>
+                <p>Microservices E-Commerce + Spring AI</p>
+            </div>
+        </div>
+        <div class="gateway-config">
+            <label for="apiBaseInput">Gateway URL</label>
+            <input id="apiBaseInput" type="url" value="http://localhost:8080" aria-label="API Gateway URL" />
+            <button id="saveApiBaseBtn" class="btn btn-secondary btn-sm">Apply</button>
+        </div>
+        <div class="nav-actions">
+            <button class="btn btn-ghost tab-btn active" data-tab="catalog">Catalog</button>
+            <button class="btn btn-ghost tab-btn" data-tab="orders">Orders &amp; Delivery</button>
+            <button class="btn btn-ghost tab-btn hidden" id="adminTabBtn" data-tab="admin">Admin Console</button>
+            <button class="btn btn-secondary" id="openAssistantBtn">AI Assistant</button>
+            <button class="btn btn-primary" id="openCartBtn">Cart (<span id="cartCount">0</span>)</button>
+            <div id="authArea"></div>
+        </div>
+    </header>
+
+    <main class="container">
+        <div id="toastBanner" class="toast hidden" role="status"></div>
+
+        <!-- Catalog Tab -->
+        <section id="tab-catalog" class="tab-panel active">
+            <div class="hero-search card">
+                <div class="ai-search-row">
+                    <div>
+                        <span class="badge badge-ai">GenAI Search</span>
+                        <h2>Ask naturally or filter the catalog</h2>
+                    </div>
+                </div>
+                <form id="aiSearchForm" class="search-bar">
+                    <input id="aiSearchInput" type="text" placeholder='Try: "black running shoes under 2000" or "wireless headphones"' />
+                    <button type="submit" class="btn btn-primary">AI Search</button>
+                    <button type="button" id="resetCatalogBtn" class="btn btn-secondary">Reset</button>
+                </form>
+                <div id="aiFilterChips" class="filter-chips hidden"></div>
+
+                <form id="filterForm" class="filter-grid">
+                    <input id="filterQ" type="text" placeholder="Keyword..." />
+                    <select id="filterCategory">
+                        <option value="">All Categories</option>
+                        <option value="Footwear">Footwear</option>
+                        <option value="Electronics">Electronics</option>
+                        <option value="Accessories">Accessories</option>
+                        <option value="Apparel">Apparel</option>
+                        <option value="Home Office">Home Office</option>
+                    </select>
+                    <input id="filterMinPrice" type="number" min="0" placeholder="Min Price" />
+                    <input id="filterMaxPrice" type="number" min="0" placeholder="Max Price" />
+                    <button type="submit" class="btn btn-secondary">Filter</button>
+                </form>
+            </div>
+
+            <div id="productGrid" class="product-grid"></div>
+        </section>
+
+        <!-- Orders & Delivery Tab -->
+        <section id="tab-orders" class="tab-panel hidden">
+            <div class="section-header">
+                <h2>My Orders &amp; Live Delivery Tracking</h2>
+                <button id="refreshOrdersBtn" class="btn btn-secondary">Refresh Orders</button>
+            </div>
+            <div id="ordersList" class="orders-list"></div>
+        </section>
+
+        <!-- Admin Tab -->
+        <section id="tab-admin" class="tab-panel hidden">
+            <div class="admin-grid">
+                <div class="card">
+                    <div class="section-header">
+                        <h2>Create Product &amp; GenAI Copywriter</h2>
+                        <button id="reindexBtn" class="btn btn-secondary btn-sm">Reindex RAG Store</button>
+                    </div>
+                    <form id="createProductForm" class="stack-form">
+                        <label>Product Name
+                            <input id="prodName" required placeholder="e.g. AeroStride Pro Sneakers" />
+                        </label>
+                        <label>Category
+                            <select id="prodCategory">
+                                <option value="Footwear">Footwear</option>
+                                <option value="Electronics">Electronics</option>
+                                <option value="Accessories">Accessories</option>
+                                <option value="Apparel">Apparel</option>
+                                <option value="Home Office">Home Office</option>
+                            </select>
+                        </label>
+                        <label>Key Features (for AI generator)
+                            <input id="prodFeatures" placeholder="e.g. breathable knit mesh, carbon plate, lightweight EVA" />
+                        </label>
+                        <button type="button" id="generateCopyBtn" class="btn btn-secondary">Generate Title, Description &amp; Tags with AI</button>
+                        <div id="aiTagsPreview" class="filter-chips hidden"></div>
+                        <label>Description
+                            <textarea id="prodDescription" rows="3" required></textarea>
+                        </label>
+                        <div class="two-col">
+                            <label>Price
+                                <input id="prodPrice" type="number" step="0.01" min="1" required placeholder="1999.00" />
+                            </label>
+                            <label>Stock
+                                <input id="prodStock" type="number" min="0" required placeholder="20" />
+                            </label>
+                        </div>
+                        <label>Image URL (optional)
+                            <input id="prodImageUrl" type="url" placeholder="https://..." />
+                        </label>
+                        <button type="submit" class="btn btn-primary">Save Product to Catalog</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="section-header">
+                        <h2>Fulfillment &amp; Delivery Queue</h2>
+                        <button id="refreshDeliveriesBtn" class="btn btn-secondary btn-sm">Refresh</button>
+                    </div>
+                    <div id="adminDeliveriesList" class="stack-list"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Auth Modal -->
+    <div id="authModal" class="modal hidden">
+        <div class="modal-card">
+            <div class="section-header">
+                <h3 id="authModalTitle">Sign In to ShopMesh</h3>
+                <button class="btn btn-ghost btn-sm" id="closeAuthModalBtn">&times;</button>
+            </div>
+            <div class="auth-tabs">
+                <button id="switchLoginBtn" class="btn btn-sm btn-primary">Login</button>
+                <button id="switchRegisterBtn" class="btn btn-sm btn-secondary">Register</button>
+            </div>
+            <form id="authForm" class="stack-form">
+                <label id="nameFieldWrap" class="hidden">Full Name
+                    <input id="authName" placeholder="Disha Kukade" />
+                </label>
+                <label>Email
+                    <input id="authEmail" type="email" required placeholder="disha@example.com" />
+                </label>
+                <label>Password
+                    <input id="authPassword" type="password" required minlength="8" placeholder="Minimum 8 chars" />
+                </label>
+                <button type="submit" class="btn btn-primary" id="authSubmitBtn">Login</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Cart Modal -->
+    <div id="cartModal" class="modal hidden">
+        <div class="modal-card">
+            <div class="section-header">
+                <h3>Your Shopping Cart</h3>
+                <button class="btn btn-ghost btn-sm" id="closeCartModalBtn">&times;</button>
+            </div>
+            <div id="cartItems" class="stack-list"></div>
+            <div class="cart-footer">
+                <label>Shipping Address
+                    <input id="checkoutAddress" type="text" value="221B MG Road, Pune, Maharashtra 411001" />
+                </label>
+                <label class="checkbox-row">
+                    <input id="simulateFailureCheck" type="checkbox" />
+                    Simulate payment failure (tests stock release compensation)
+                </label>
+                <div class="total-row">
+                    <span>Total:</span>
+                    <strong id="cartTotal">₹0.00</strong>
+                </div>
+                <button id="placeOrderBtn" class="btn btn-primary">Checkout &amp; Pay</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Assistant Drawer -->
+    <aside id="assistantDrawer" class="drawer hidden">
+        <div class="section-header">
+            <div>
+                <span class="badge badge-ai">RAG Assistant</span>
+                <h3>Product Advisor</h3>
+            </div>
+            <button class="btn btn-ghost btn-sm" id="closeAssistantBtn">&times;</button>
+        </div>
+        <div id="assistantMessages" class="assistant-messages">
+            <div class="msg msg-bot">Ask me anything about our products, prices, or stock! Off-topic questions are safely refused.</div>
+        </div>
+        <form id="assistantForm" class="assistant-input">
+            <input id="assistantInput" type="text" placeholder="Ask about running shoes, laptops, prices..." required />
+            <button type="submit" class="btn btn-primary">Ask</button>
+        </form>
+    </aside>
+
+    <script src="app.js"></script>
+</body>
+</html>

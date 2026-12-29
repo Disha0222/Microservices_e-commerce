@@ -1,0 +1,300 @@
+{
+  "info": {
+    "name": "ShopMesh Microservices E-Commerce API",
+    "_postman_id": "a7f34e1c-9a51-4e64-b610-shopmesh0001",
+    "description": "End-to-end API collection routed through Spring Cloud API Gateway (:8080)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "customerToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "lastOrderId", "value": "1" },
+    { "key": "lastDeliveryId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "1. Auth & Users",
+      "item": [
+        {
+          "name": "Register Customer",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Disha Kukade\",\n  \"email\": \"disha@shopmesh.local\",\n  \"password\": \"ShopMesh@123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login Customer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) pm.collectionVariables.set('customerToken', res.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"disha@shopmesh.local\",\n  \"password\": \"ShopMesh@123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login Demo Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) pm.collectionVariables.set('adminToken', res.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@shopmesh.local\",\n  \"password\": \"Admin@12345\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Current User Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "url": "{{baseUrl}}/api/users/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Products",
+      "item": [
+        {
+          "name": "List / Search Products",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products?q=running&category=Footwear&maxPrice=2000&page=0&size=12"
+          }
+        },
+        {
+          "name": "Get Product by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/1"
+          }
+        },
+        {
+          "name": "Create Product (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"CarbonSprint Pro Shoes\",\n  \"description\": \"Ultra-light road running shoes with responsive foam cushion\",\n  \"price\": 1950.00,\n  \"stock\": 15,\n  \"category\": \"Footwear\",\n  \"imageUrl\": \"https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Orders, Payments & Delivery",
+      "item": [
+        {
+          "name": "Place Order (Success -> Paid -> Confirmed)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.id) pm.collectionVariables.set('lastOrderId', res.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [{ \"productId\": 1, \"quantity\": 2 }],\n  \"shippingAddress\": \"221B MG Road, Pune, 411001\",\n  \"simulatePaymentFailure\": false\n}"
+            }
+          }
+        },
+        {
+          "name": "Place Order (Forced Payment Failure -> Stock Rollback)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [{ \"productId\": 1, \"quantity\": 1 }],\n  \"shippingAddress\": \"221B MG Road, Pune, 411001\",\n  \"simulatePaymentFailure\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "List Own Orders",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "url": "{{baseUrl}}/api/orders"
+          }
+        },
+        {
+          "name": "Get Payment Receipt by Order ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "url": "{{baseUrl}}/api/payments/order/{{lastOrderId}}"
+          }
+        },
+        {
+          "name": "Track Delivery by Order ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.id) pm.collectionVariables.set('lastDeliveryId', res.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "url": "{{baseUrl}}/api/deliveries/order/{{lastOrderId}}"
+          }
+        },
+        {
+          "name": "Advance Delivery Status to DELIVERED (Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/deliveries/{{lastDeliveryId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"PACKED\",\n  \"location\": \"Pune Fulfillment Hub\",\n  \"notes\": \"Packed and ready for courier pickup\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Cancel Order",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "url": "{{baseUrl}}/api/orders/{{lastOrderId}}/cancel"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Generative AI Service",
+      "item": [
+        {
+          "name": "Natural Language Search (Public)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/ai/search",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"black running shoes under 2000\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Generate Product Description (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/ai/product-description",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"AeroStride Running Shoes\",\n  \"category\": \"Footwear\",\n  \"features\": \"breathable mesh upper, cushioned EVA midsole, carbon heel support\"\n}"
+            }
+          }
+        },
+        {
+          "name": "RAG Shopping Assistant (Customer)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/ai/assistant",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"Which running shoes are available under 2000?\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Reindex RAG Vector Store (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/ai/admin/reindex"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Security Negative Checks",
+      "item": [
+        {
+          "name": "Internal Path Blocked at Gateway (403)",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/internal/products/1/stock"
+          }
+        },
+        {
+          "name": "Protected Route Without Token (401)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/orders"
+          }
+        }
+      ]
+    }
+  ]
+}

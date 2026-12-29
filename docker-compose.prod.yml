@@ -1,0 +1,65 @@
+services:
+  eureka-server:
+    ports: !reset []
+    environment:
+      JAVA_OPTS: "-XX:+UseContainerSupport -Xmx192m"
+
+  user-service:
+    environment:
+      SPRING_PROFILES_ACTIVE: docker,prod
+      JAVA_OPTS: "-XX:+UseContainerSupport -Xmx224m"
+
+  product-service:
+    environment:
+      SPRING_PROFILES_ACTIVE: docker,prod
+      JAVA_OPTS: "-XX:+UseContainerSupport -Xmx224m"
+
+  payment-service:
+    environment:
+      SPRING_PROFILES_ACTIVE: docker,prod
+      JAVA_OPTS: "-XX:+UseContainerSupport -Xmx192m"
+
+  delivery-service:
+    environment:
+      SPRING_PROFILES_ACTIVE: docker,prod
+      JAVA_OPTS: "-XX:+UseContainerSupport -Xmx224m"
+
+  order-service:
+    environment:
+      SPRING_PROFILES_ACTIVE: docker,prod
+      JAVA_OPTS: "-XX:+UseContainerSupport -Xmx256m"
+
+  ai-service:
+    environment:
+      SPRING_PROFILES_ACTIVE: docker,prod
+      JAVA_OPTS: "-XX:+UseContainerSupport -Xmx256m"
+
+  api-gateway:
+    ports: !reset []
+    environment:
+      SPRING_PROFILES_ACTIVE: docker,prod
+      JAVA_OPTS: "-XX:+UseContainerSupport -Xmx224m"
+
+  frontend:
+    ports: !reset []
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api-gateway
+      - frontend
+    networks:
+      - shopmesh-net
+
+volumes:
+  caddy_data:
+  caddy_config:
