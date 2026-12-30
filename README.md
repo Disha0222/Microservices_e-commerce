@@ -144,7 +144,7 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 ### Option 2: Render Blueprint + GitHub Pages
 - [`render.yaml`](render.yaml) defines Render services for `eureka-server`, `api-gateway`, core services, and `ai-service` using an external managed MySQL host (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`).
 - Note: Render's free tier does not include a persistent MySQL database or private Docker Compose mesh for 8 Spring Boot services, so free-tier testing works best with an external MySQL database (e.g. Aiven/TiDB Cloud) or a reduced core stack (`eureka-server`, `api-gateway`, `user-service`, `product-service`, `order-service`).
-- `frontend/` is pure static HTML/CSS/JS and can be hosted directly on **GitHub Pages** and pointed at any live Gateway URL via the UI's `Gateway URL` field.
+- `frontend/` is pure static HTML/CSS/JS and can be hosted directly on **GitHub Pages** (auto-detects `http://localhost:8080` locally, same-origin behind Caddy, or any remote Gateway via `?api=https://your-gateway-url`).
 
 ---
 
