@@ -7,6 +7,7 @@ import com.shopmesh.user.entity.Role;
 import com.shopmesh.user.entity.User;
 import com.shopmesh.user.exception.DuplicateEmailException;
 import com.shopmesh.user.exception.InvalidCredentialsException;
+import com.shopmesh.user.exception.UserNotFoundException;
 import com.shopmesh.user.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -80,7 +81,8 @@ class UserServiceTest {
         when(userRepository.findByEmailIgnoreCase("fake999@gmail.com")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> userService.login(new LoginRequest("fake999@gmail.com", "Password123!")))
-                .isInstanceOf(InvalidCredentialsException.class);
+                .isInstanceOf(UserNotFoundException.class)
+                .hasMessageContaining("not registered");
     }
 
     @Test

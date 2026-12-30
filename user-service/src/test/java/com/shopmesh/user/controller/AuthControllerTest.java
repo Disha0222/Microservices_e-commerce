@@ -6,7 +6,7 @@ import com.shopmesh.user.config.SecurityConfig;
 import com.shopmesh.user.dto.AuthResponse;
 import com.shopmesh.user.dto.UserResponse;
 import com.shopmesh.user.entity.Role;
-import com.shopmesh.user.exception.InvalidCredentialsException;
+import com.shopmesh.user.exception.UserNotFoundException;
 import com.shopmesh.user.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,15 +49,15 @@ class AuthControllerTest {
     }
 
     @Test
-    void loginWithUnregisteredEmailReturns401() throws Exception {
-        when(userService.login(any())).thenThrow(new InvalidCredentialsException("Invalid email or password"));
+    void loginWithUnregisteredEmailReturns404WithClearMessage() throws Exception {
+        when(userService.login(any())).thenThrow(new UserNotFoundException("User is not registered. Please register first."));
 
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"fake999@gmail.com\",\"password\":\"Password123!\"}"))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.status").value(401))
-                .andExpect(jsonPath("$.message").value("Invalid email or password"));
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value("User is not registered. Please register first."));
     }
 
     @Test

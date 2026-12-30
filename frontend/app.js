@@ -216,9 +216,17 @@ function clearSession() {
     renderAuthArea();
 }
 
-function showAuthError(message) {
-    authErrorEl.textContent = message;
+function showAuthError(message, offerRegister = false) {
+    authErrorEl.innerHTML = esc(message) + (offerRegister
+        ? ' <button type="button" class="inline-link-btn" id="switchToRegisterInline">Register now</button>'
+        : '');
     authErrorEl.classList.remove('hidden');
+    if (offerRegister) {
+        const btn = document.getElementById('switchToRegisterInline');
+        if (btn) {
+            btn.onclick = () => openAuthModal('register');
+        }
+    }
 }
 
 function clearAuthError() {
@@ -268,7 +276,8 @@ document.getElementById('authForm').onsubmit = async (e) => {
         renderAuthArea();
         showToast(`Welcome, ${state.user.name}!`);
     } catch (err) {
-        showAuthError(err.message);
+        const notRegistered = state.authMode === 'login' && (err.status === 404 || /not registered/i.test(err.message));
+        showAuthError(err.message, notRegistered);
     }
 };
 
