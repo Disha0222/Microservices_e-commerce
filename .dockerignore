@@ -1,0 +1,14 @@
+# Exclude local build outputs, secrets, VCS, and archives from Docker build context
+**/target/
+.git/
+.github/
+.vscode/
+.idea/
+.env
+.env.*
+!.env.example
+data/
+logs/
+*.log
+*.zip
+vector-store.json

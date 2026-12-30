@@ -129,7 +129,10 @@ Postman collection: [`postman/ShopMesh.postman_collection.json`](postman/ShopMes
 
 ## Live Deployment Options
 
-### Option 1: Single VM (Oracle Cloud Always Free / VPS) — Recommended
+- **Live Storefront UI (GitHub Pages)**: https://disha0222.github.io/Microservices_e-commerce/
+- **GitHub Actions CI**: https://github.com/Disha0222/Microservices_e-commerce/actions *(runs `mvn -B test` including Testcontainers MySQL + packages all 8 services on every push to `main`)*
+
+### Option 1: Single VM (Oracle Cloud Always Free / VPS) — Recommended for Live Backend
 Runs all 8 Java containers + MySQL + Caddy automatic HTTPS (`Caddyfile`):
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build

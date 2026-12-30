@@ -9,6 +9,7 @@ build/
 *.jar
 *.war
 *.ear
+*.zip
 
 # Runtime data
 data/

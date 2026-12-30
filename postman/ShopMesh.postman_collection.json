@@ -9,6 +9,7 @@
     { "key": "baseUrl", "value": "http://localhost:8080" },
     { "key": "customerToken", "value": "" },
     { "key": "adminToken", "value": "" },
+    { "key": "lastProductId", "value": "1" },
     { "key": "lastOrderId", "value": "1" },
     { "key": "lastDeliveryId", "value": "1" }
   ],
@@ -18,6 +19,17 @@
       "item": [
         {
           "name": "Register Customer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) pm.collectionVariables.set('customerToken', res.token);"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -98,11 +110,22 @@
           "name": "Get Product by ID",
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/api/products/1"
+            "url": "{{baseUrl}}/api/products/{{lastProductId}}"
           }
         },
         {
           "name": "Create Product (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.id) pm.collectionVariables.set('lastProductId', res.id);"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -114,6 +137,29 @@
               "mode": "raw",
               "raw": "{\n  \"name\": \"CarbonSprint Pro Shoes\",\n  \"description\": \"Ultra-light road running shoes with responsive foam cushion\",\n  \"price\": 1950.00,\n  \"stock\": 15,\n  \"category\": \"Footwear\",\n  \"imageUrl\": \"https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600\"\n}"
             }
+          }
+        },
+        {
+          "name": "Update Product (Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/products/{{lastProductId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"CarbonSprint Pro V2 Shoes\",\n  \"description\": \"Updated road running shoes with enhanced heel grip and EVA cushioning\",\n  \"price\": 1899.00,\n  \"stock\": 20,\n  \"category\": \"Footwear\",\n  \"imageUrl\": \"https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Soft Delete Product (Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/products/{{lastProductId}}"
           }
         }
       ]
@@ -171,11 +217,27 @@
           }
         },
         {
+          "name": "Get Order by ID (Owner or Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "url": "{{baseUrl}}/api/orders/{{lastOrderId}}"
+          }
+        },
+        {
           "name": "Get Payment Receipt by Order ID",
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
             "url": "{{baseUrl}}/api/payments/order/{{lastOrderId}}"
+          }
+        },
+        {
+          "name": "List All Deliveries (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/deliveries?page=0&size=20"
           }
         },
         {
@@ -198,7 +260,15 @@
           }
         },
         {
-          "name": "Advance Delivery Status to DELIVERED (Admin)",
+          "name": "Get Delivery by ID (Owner or Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "url": "{{baseUrl}}/api/deliveries/{{lastDeliveryId}}"
+          }
+        },
+        {
+          "name": "Advance Delivery -> PACKED (Admin)",
           "request": {
             "method": "PATCH",
             "header": [
@@ -209,6 +279,51 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"status\": \"PACKED\",\n  \"location\": \"Pune Fulfillment Hub\",\n  \"notes\": \"Packed and ready for courier pickup\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Advance Delivery -> SHIPPED (Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/deliveries/{{lastDeliveryId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"SHIPPED\",\n  \"location\": \"Regional Transit Hub\",\n  \"notes\": \"Dispatched via ShopMesh Express\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Advance Delivery -> OUT_FOR_DELIVERY (Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/deliveries/{{lastDeliveryId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"OUT_FOR_DELIVERY\",\n  \"location\": \"Local Delivery Station\",\n  \"notes\": \"Courier is out for delivery\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Advance Delivery -> DELIVERED (Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/deliveries/{{lastDeliveryId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"DELIVERED\",\n  \"location\": \"Customer Doorstep\",\n  \"notes\": \"Delivered and signed by customer\"\n}"
             }
           }
         },
@@ -253,7 +368,7 @@
           }
         },
         {
-          "name": "RAG Shopping Assistant (Customer)",
+          "name": "RAG Shopping Assistant - Catalog Hit (Customer)",
           "request": {
             "method": "POST",
             "header": [
@@ -264,6 +379,21 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"question\": \"Which running shoes are available under 2000?\"\n}"
+            }
+          }
+        },
+        {
+          "name": "RAG Shopping Assistant - Off-Topic Refusal (Customer)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/ai/assistant",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"What is the capital of France?\"\n}"
             }
           }
         },
@@ -292,6 +422,21 @@
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/orders"
+          }
+        },
+        {
+          "name": "Customer Forbidden on Admin Route (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Unauthorized Item\",\n  \"description\": \"Should be rejected with 403\",\n  \"price\": 999.00,\n  \"stock\": 5,\n  \"category\": \"Apparel\"\n}"
+            }
           }
         }
       ]
