@@ -6,6 +6,7 @@ import com.shopmesh.user.config.SecurityConfig;
 import com.shopmesh.user.dto.AuthResponse;
 import com.shopmesh.user.dto.UserResponse;
 import com.shopmesh.user.entity.Role;
+import com.shopmesh.user.exception.InvalidCredentialsException;
 import com.shopmesh.user.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,6 +46,18 @@ class AuthControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.token").value("jwt-token"))
                 .andExpect(jsonPath("$.user.role").value("CUSTOMER"));
+    }
+
+    @Test
+    void loginWithUnregisteredEmailReturns401() throws Exception {
+        when(userService.login(any())).thenThrow(new InvalidCredentialsException("Invalid email or password"));
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"fake999@gmail.com\",\"password\":\"Password123!\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.message").value("Invalid email or password"));
     }
 
     @Test

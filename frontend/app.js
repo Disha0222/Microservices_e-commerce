@@ -47,7 +47,9 @@ async function apiFetch(path, options = {}) {
     const text = await res.text();
     const data = text ? JSON.parse(text) : null;
     if (!res.ok) {
-        throw new Error(data?.message || `HTTP ${res.status}`);
+        const err = new Error(data?.message || `HTTP ${res.status}`);
+        err.status = res.status;
+        throw err;
     }
     return data;
 }
@@ -55,15 +57,11 @@ async function apiFetch(path, options = {}) {
 function renderAuthArea() {
     if (state.user && state.token) {
         els.authArea.innerHTML = `
-            <span class="chip">${state.user.name} (${state.user.role})</span>
+            <span class="chip">${esc(state.user.name)} (${esc(state.user.role)})</span>
             <button class="btn btn-secondary btn-sm" id="logoutBtn">Logout</button>
         `;
         document.getElementById('logoutBtn').onclick = () => {
-            state.token = '';
-            state.user = null;
-            localStorage.removeItem('shopmesh_token');
-            localStorage.removeItem('shopmesh_user');
-            renderAuthArea();
+            clearSession();
             switchTab('catalog');
             showToast('Logged out');
         };
@@ -201,22 +199,58 @@ document.getElementById('resetCatalogBtn').onclick = () => {
 
 // Auth modal
 const authModal = document.getElementById('authModal');
+const authErrorEl = document.getElementById('authError');
+const switchLoginBtn = document.getElementById('switchLoginBtn');
+const switchRegisterBtn = document.getElementById('switchRegisterBtn');
+const authNameInput = document.getElementById('authName');
+
+function clearSession() {
+    state.token = '';
+    state.user = null;
+    localStorage.removeItem('shopmesh_token');
+    localStorage.removeItem('shopmesh_user');
+    renderAuthArea();
+}
+
+function showAuthError(message) {
+    authErrorEl.textContent = message;
+    authErrorEl.classList.remove('hidden');
+}
+
+function clearAuthError() {
+    authErrorEl.textContent = '';
+    authErrorEl.classList.add('hidden');
+}
+
 function openAuthModal(mode) {
     state.authMode = mode;
-    document.getElementById('authModalTitle').textContent = mode === 'login' ? 'Sign In to ShopMesh' : 'Create Customer Account';
-    document.getElementById('nameFieldWrap').classList.toggle('hidden', mode === 'login');
-    document.getElementById('authSubmitBtn').textContent = mode === 'login' ? 'Login' : 'Register';
+    const isRegister = mode === 'register';
+    document.getElementById('authModalTitle').textContent = isRegister ? 'Create Customer Account' : 'Sign In to ShopMesh';
+    document.getElementById('nameFieldWrap').classList.toggle('hidden', !isRegister);
+    authNameInput.required = isRegister;
+    document.getElementById('authSubmitBtn').textContent = isRegister ? 'Register' : 'Login';
+    switchLoginBtn.className = `btn btn-sm ${isRegister ? 'btn-secondary' : 'btn-primary'}`;
+    switchRegisterBtn.className = `btn btn-sm ${isRegister ? 'btn-primary' : 'btn-secondary'}`;
+    clearAuthError();
     authModal.classList.remove('hidden');
 }
-document.getElementById('closeAuthModalBtn').onclick = () => authModal.classList.add('hidden');
-document.getElementById('switchLoginBtn').onclick = () => openAuthModal('login');
-document.getElementById('switchRegisterBtn').onclick = () => openAuthModal('register');
+document.getElementById('closeAuthModalBtn').onclick = () => {
+    clearAuthError();
+    authModal.classList.add('hidden');
+};
+switchLoginBtn.onclick = () => openAuthModal('login');
+switchRegisterBtn.onclick = () => openAuthModal('register');
 
 document.getElementById('authForm').onsubmit = async (e) => {
     e.preventDefault();
+    clearAuthError();
     const email = document.getElementById('authEmail').value.trim();
     const password = document.getElementById('authPassword').value;
-    const name = document.getElementById('authName').value.trim();
+    const name = authNameInput.value.trim();
+    if (state.authMode === 'register' && name.length < 2) {
+        showAuthError('Full Name must be at least 2 characters');
+        return;
+    }
     try {
         const path = state.authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
         const payload = state.authMode === 'login' ? { email, password } : { name, email, password };
@@ -226,12 +260,25 @@ document.getElementById('authForm').onsubmit = async (e) => {
         localStorage.setItem('shopmesh_token', state.token);
         localStorage.setItem('shopmesh_user', JSON.stringify(state.user));
         authModal.classList.add('hidden');
+        document.getElementById('authForm').reset();
         renderAuthArea();
         showToast(`Welcome, ${state.user.name}!`);
     } catch (err) {
-        showToast(err.message, true);
+        showAuthError(err.message);
     }
 };
+
+async function validateStoredSession() {
+    if (!state.token) return;
+    try {
+        const me = await apiFetch('/api/users/me');
+        state.user = me;
+        localStorage.setItem('shopmesh_user', JSON.stringify(me));
+        renderAuthArea();
+    } catch {
+        clearSession();
+    }
+}
 
 // Cart modal
 const cartModal = document.getElementById('cartModal');
@@ -500,4 +547,5 @@ window.advanceDelivery = async (deliveryId, status) => {
 
 renderAuthArea();
 renderCartBadge();
+validateStoredSession();
 loadProducts();

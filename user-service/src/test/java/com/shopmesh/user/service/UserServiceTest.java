@@ -76,6 +76,14 @@ class UserServiceTest {
     }
 
     @Test
+    void loginRejectsUnknownEmail() {
+        when(userRepository.findByEmailIgnoreCase("fake999@gmail.com")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> userService.login(new LoginRequest("fake999@gmail.com", "Password123!")))
+                .isInstanceOf(InvalidCredentialsException.class);
+    }
+
+    @Test
     void loginSucceedsWithValidCredentials() {
         User existing = new User("user@example.com", passwordEncoder.encode("CorrectPass1!"), "User", Role.CUSTOMER);
         existing.setId(5L);
