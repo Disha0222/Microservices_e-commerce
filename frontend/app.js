@@ -40,13 +40,17 @@ function showToast(msg, isError = false) {
 
 async function apiFetch(path, options = {}) {
     const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
-    if (state.token) {
+    const sentToken = Boolean(state.token && !options.skipAuth);
+    if (sentToken) {
         headers['Authorization'] = `Bearer ${state.token}`;
     }
     const res = await fetch(`${state.apiBase}${path}`, { ...options, headers });
     const text = await res.text();
     const data = text ? JSON.parse(text) : null;
     if (!res.ok) {
+        if (res.status === 401 && sentToken) {
+            clearSession();
+        }
         const err = new Error(data?.message || `HTTP ${res.status}`);
         err.status = res.status;
         throw err;
@@ -109,11 +113,11 @@ async function loadProducts(params = {}) {
     if (params.maxPrice) qs.set('maxPrice', params.maxPrice);
     qs.set('size', '24');
     try {
-        const data = await apiFetch(`/api/products?${qs.toString()}`);
+        const data = await apiFetch(`/api/products?${qs.toString()}`, { skipAuth: true });
         state.products = data.items || [];
         renderProducts(state.products);
     } catch (err) {
-        els.productGrid.innerHTML = `<div class="card">Unable to load products from ${state.apiBase}: ${err.message}</div>`;
+        els.productGrid.innerHTML = `<div class="card">Unable to load products from ${esc(state.apiBase)}: ${esc(err.message)}</div>`;
     }
 }
 
@@ -547,5 +551,4 @@ window.advanceDelivery = async (deliveryId, status) => {
 
 renderAuthArea();
 renderCartBadge();
-validateStoredSession();
-loadProducts();
+validateStoredSession().finally(() => loadProducts());

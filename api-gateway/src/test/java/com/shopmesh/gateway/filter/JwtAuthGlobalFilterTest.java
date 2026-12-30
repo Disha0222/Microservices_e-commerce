@@ -110,4 +110,49 @@ class JwtAuthGlobalFilterTest {
         assertThat(forwarded.get().getRequest().getHeaders().getFirst(JwtAuthGlobalFilter.HEADER_USER_ROLE))
                 .isEqualTo("CUSTOMER");
     }
+
+    @Test
+    void allowsExpiredTokenOnPublicProductGetAnonymously() {
+        String expired = Jwts.builder()
+                .subject("42")
+                .claim("role", "CUSTOMER")
+                .issuedAt(new Date(System.currentTimeMillis() - 120_000))
+                .expiration(new Date(System.currentTimeMillis() - 60_000))
+                .signWith(key)
+                .compact();
+
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/api/products")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + expired)
+                        .build());
+
+        AtomicReference<ServerWebExchange> forwarded = new AtomicReference<>();
+        GatewayFilterChain chain = ex -> {
+            forwarded.set(ex);
+            return Mono.empty();
+        };
+
+        StepVerifier.create(filter.filter(exchange, chain)).verifyComplete();
+        assertThat(forwarded.get()).isNotNull();
+        assertThat(forwarded.get().getRequest().getHeaders().getFirst(JwtAuthGlobalFilter.HEADER_USER_ID)).isNull();
+    }
+
+    @Test
+    void rejectsExpiredTokenOnProtectedRouteWith401() {
+        String expired = Jwts.builder()
+                .subject("42")
+                .claim("role", "CUSTOMER")
+                .issuedAt(new Date(System.currentTimeMillis() - 120_000))
+                .expiration(new Date(System.currentTimeMillis() - 60_000))
+                .signWith(key)
+                .compact();
+
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/api/orders")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + expired)
+                        .build());
+
+        StepVerifier.create(filter.filter(exchange, ex -> Mono.empty())).verifyComplete();
+        assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
 }

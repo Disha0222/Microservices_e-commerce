@@ -83,11 +83,17 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
         }
 
         if (!authHeader.startsWith("Bearer ")) {
+            if (isPublic) {
+                return chain.filter(exchange.mutate().request(mutatedBuilder.build()).build());
+            }
             return errorWriter.writeError(exchange, HttpStatus.UNAUTHORIZED, "Invalid Authorization header format");
         }
 
         String token = authHeader.substring(7).trim();
         if (token.isEmpty()) {
+            if (isPublic) {
+                return chain.filter(exchange.mutate().request(mutatedBuilder.build()).build());
+            }
             return errorWriter.writeError(exchange, HttpStatus.UNAUTHORIZED, "Empty bearer token");
         }
 
@@ -101,6 +107,9 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
             String userId = claims.getSubject();
             String role = claims.get("role", String.class);
             if (userId == null || userId.isBlank() || role == null || role.isBlank()) {
+                if (isPublic) {
+                    return chain.filter(exchange.mutate().request(mutatedBuilder.build()).build());
+                }
                 return errorWriter.writeError(exchange, HttpStatus.UNAUTHORIZED, "Token missing required claims");
             }
 
@@ -112,6 +121,9 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
             return chain.filter(exchange.mutate().request(authedRequest).build());
         } catch (JwtException | IllegalArgumentException ex) {
             log.debug("Rejected invalid JWT on {} [correlationId={}]: {}", path, correlationId, ex.getMessage());
+            if (isPublic) {
+                return chain.filter(exchange.mutate().request(mutatedBuilder.build()).build());
+            }
             return errorWriter.writeError(exchange, HttpStatus.UNAUTHORIZED, "Invalid or expired JWT token");
         }
     }
