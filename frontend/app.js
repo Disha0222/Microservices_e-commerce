@@ -1,5 +1,15 @@
+function resolveApiBase() {
+    const param = new URLSearchParams(window.location.search).get('api');
+    if (param) return param.trim().replace(/\/+$/, '');
+    const { hostname, port, origin } = window.location;
+    if (hostname && hostname !== 'localhost' && hostname !== '127.0.0.1' && !hostname.endsWith('github.io') && (!port || port === '80' || port === '443')) {
+        return origin;
+    }
+    return 'http://localhost:8080';
+}
+
 const state = {
-    apiBase: localStorage.getItem('shopmesh_api_base') || 'http://localhost:8080',
+    apiBase: resolveApiBase(),
     token: localStorage.getItem('shopmesh_token') || '',
     user: JSON.parse(localStorage.getItem('shopmesh_user') || 'null'),
     cart: JSON.parse(localStorage.getItem('shopmesh_cart') || '[]'),
@@ -8,8 +18,6 @@ const state = {
 };
 
 const els = {
-    apiBaseInput: document.getElementById('apiBaseInput'),
-    saveApiBaseBtn: document.getElementById('saveApiBaseBtn'),
     authArea: document.getElementById('authArea'),
     adminTabBtn: document.getElementById('adminTabBtn'),
     cartCount: document.getElementById('cartCount'),
@@ -19,8 +27,6 @@ const els = {
     ordersList: document.getElementById('ordersList'),
     adminDeliveriesList: document.getElementById('adminDeliveriesList')
 };
-
-els.apiBaseInput.value = state.apiBase;
 
 function esc(value) {
     return String(value ?? '')
@@ -97,13 +103,6 @@ function switchTab(tabName) {
 document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
 });
-
-els.saveApiBaseBtn.onclick = () => {
-    state.apiBase = els.apiBaseInput.value.trim().replace(/\/+$/, '');
-    localStorage.setItem('shopmesh_api_base', state.apiBase);
-    showToast(`Gateway set to ${state.apiBase}`);
-    loadProducts();
-};
 
 async function loadProducts(params = {}) {
     const qs = new URLSearchParams();

@@ -46,9 +46,6 @@ body {
     background: linear-gradient(135deg, var(--primary), var(--accent));
 }
 
-.gateway-config { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; color: var(--muted); }
-.gateway-config input { width: 190px; padding: 0.35rem 0.5rem; font-size: 0.8rem; }
-
 .nav-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 
 .container { max-width: 1220px; margin: 0 auto; padding: 1.5rem; }
