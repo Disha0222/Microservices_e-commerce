@@ -93,6 +93,29 @@
             "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
             "url": "{{baseUrl}}/api/users/me"
           }
+        },
+        {
+          "name": "Get My Shipping Addresses",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "url": "{{baseUrl}}/api/users/me/addresses"
+          }
+        },
+        {
+          "name": "Add Shipping Address",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/users/me/addresses",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"Home\",\n  \"fullName\": \"Disha Kukade\",\n  \"phone\": \"9876543210\",\n  \"addressLine1\": \"Flat 302, Baner Road\",\n  \"city\": \"Pune\",\n  \"state\": \"Maharashtra\",\n  \"postalCode\": \"411045\",\n  \"country\": \"India\",\n  \"isDefault\": true\n}"
+            }
+          }
         }
       ]
     },

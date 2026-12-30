@@ -13,6 +13,11 @@ const state = {
     token: localStorage.getItem('shopmesh_token') || '',
     user: JSON.parse(localStorage.getItem('shopmesh_user') || 'null'),
     cart: JSON.parse(localStorage.getItem('shopmesh_cart') || '[]'),
+    addresses: [],
+    selectedCheckoutAddressId: null,
+    editingAddressId: null,
+    cartStep: 'cart',
+    pendingCheckout: false,
     authMode: 'login',
     products: []
 };
@@ -97,6 +102,7 @@ function switchTab(tabName) {
         panel.classList.toggle('hidden', panel.id !== `tab-${tabName}`);
     });
     if (tabName === 'orders') loadOrders();
+    if (tabName === 'addresses') loadAddressesTab();
     if (tabName === 'admin') loadAdminDeliveries();
 }
 
@@ -285,9 +291,20 @@ function validatePasswordFormat(password, isRegister) {
 function clearSession() {
     state.token = '';
     state.user = null;
+    state.addresses = [];
+    state.selectedCheckoutAddressId = null;
+    state.editingAddressId = null;
+    state.cartStep = 'cart';
+    state.pendingCheckout = false;
     localStorage.removeItem('shopmesh_token');
     localStorage.removeItem('shopmesh_user');
+    resetAddressForm('addrBook');
+    resetAddressForm('checkoutAddr');
     renderAuthArea();
+    renderAddressesTab();
+    if (!cartModal.classList.contains('hidden')) {
+        openCartDrawer('cart');
+    }
 }
 
 function showAuthError(message, offerRegister = false) {
@@ -325,6 +342,7 @@ function openAuthModal(mode) {
     authModal.classList.remove('hidden');
 }
 document.getElementById('closeAuthModalBtn').onclick = () => {
+    state.pendingCheckout = false;
     clearAuthError();
     authModal.classList.add('hidden');
 };
@@ -371,6 +389,12 @@ document.getElementById('authForm').onsubmit = async (e) => {
         document.getElementById('authForm').reset();
         renderAuthArea();
         showToast(`Welcome, ${state.user.name}!`);
+        await fetchMyAddresses();
+        renderAddressesTab();
+        if (state.pendingCheckout && state.cart.length) {
+            state.pendingCheckout = false;
+            await openCartDrawer('address');
+        }
     } catch (err) {
         const notRegistered = !isRegister && (err.status === 404 || /not registered/i.test(err.message));
         if (/email/i.test(err.message)) {
@@ -389,37 +413,391 @@ async function validateStoredSession() {
         state.user = me;
         localStorage.setItem('shopmesh_user', JSON.stringify(me));
         renderAuthArea();
+        await fetchMyAddresses();
+        renderAddressesTab();
     } catch {
         clearSession();
     }
 }
 
-// Cart drawer
-const cartModal = document.getElementById('cartModal');
-document.getElementById('openCartBtn').onclick = () => {
-    renderCartModal();
-    cartModal.classList.remove('hidden');
+// Reusable shipping address form & validation helpers
+const PHONE_RE = /^[+]?[0-9\s-]{7,15}$/;
+const POSTAL_RE = /^[A-Za-z0-9\s-]{4,12}$/;
+
+function renderAddressFieldsHtml(prefix) {
+    return `
+        <div class="two-col">
+            <label>Address Label (Optional)
+                <input id="${prefix}Label" maxlength="40" placeholder="e.g. Home, Work" />
+                <span id="${prefix}LabelError" class="field-error hidden"></span>
+            </label>
+            <label>Recipient Full Name *
+                <input id="${prefix}FullName" required maxlength="120" placeholder="Enter receiver's full name" />
+                <span id="${prefix}FullNameError" class="field-error hidden"></span>
+            </label>
+        </div>
+        <label>Mobile / Phone Number *
+            <input id="${prefix}Phone" type="tel" required maxlength="20" placeholder="e.g. 9876543210" />
+            <span id="${prefix}PhoneError" class="field-error hidden"></span>
+        </label>
+        <label>House / Flat No., Building, Street *
+            <input id="${prefix}Line1" required maxlength="200" placeholder="Enter street, flat, or house address" />
+            <span id="${prefix}Line1Error" class="field-error hidden"></span>
+        </label>
+        <label>Landmark / Area (Optional)
+            <input id="${prefix}Line2" maxlength="150" placeholder="Nearby landmark, locality, or floor" />
+            <span id="${prefix}Line2Error" class="field-error hidden"></span>
+        </label>
+        <div class="two-col">
+            <label>City *
+                <input id="${prefix}City" required maxlength="80" placeholder="Enter city" />
+                <span id="${prefix}CityError" class="field-error hidden"></span>
+            </label>
+            <label>State *
+                <input id="${prefix}State" required maxlength="80" placeholder="Enter state" />
+                <span id="${prefix}StateError" class="field-error hidden"></span>
+            </label>
+        </div>
+        <div class="two-col">
+            <label>PIN / Postal Code *
+                <input id="${prefix}PostalCode" required maxlength="20" placeholder="e.g. 411001" />
+                <span id="${prefix}PostalCodeError" class="field-error hidden"></span>
+            </label>
+            <label>Country *
+                <input id="${prefix}Country" required maxlength="80" placeholder="Enter country" />
+                <span id="${prefix}CountryError" class="field-error hidden"></span>
+            </label>
+        </div>
+    `;
+}
+
+document.getElementById('addressBookFields').innerHTML = renderAddressFieldsHtml('addrBook');
+document.getElementById('checkoutAddressFields').innerHTML = renderAddressFieldsHtml('checkoutAddr');
+
+function clearAddressFieldErrors(prefix) {
+    ['Label', 'FullName', 'Phone', 'Line1', 'Line2', 'City', 'State', 'PostalCode', 'Country'].forEach(field => {
+        const inputEl = document.getElementById(`${prefix}${field}`);
+        const errEl = document.getElementById(`${prefix}${field}Error`);
+        if (inputEl && errEl) setFieldError(inputEl, errEl, '');
+    });
+}
+
+function resetAddressForm(prefix) {
+    clearAddressFieldErrors(prefix);
+    ['Label', 'FullName', 'Phone', 'Line1', 'Line2', 'City', 'State', 'PostalCode', 'Country'].forEach(field => {
+        const inputEl = document.getElementById(`${prefix}${field}`);
+        if (inputEl) inputEl.value = '';
+    });
+    if (prefix === 'addrBook') {
+        const defCheck = document.getElementById('addrBookIsDefault');
+        if (defCheck) defCheck.checked = false;
+    }
+}
+
+function populateAddressBookForm(addr) {
+    clearAddressFieldErrors('addrBook');
+    document.getElementById('addrBookLabel').value = addr.label || '';
+    document.getElementById('addrBookFullName').value = addr.fullName || '';
+    document.getElementById('addrBookPhone').value = addr.phone || '';
+    document.getElementById('addrBookLine1').value = addr.addressLine1 || '';
+    document.getElementById('addrBookLine2').value = addr.addressLine2 || '';
+    document.getElementById('addrBookCity').value = addr.city || '';
+    document.getElementById('addrBookState').value = addr.state || '';
+    document.getElementById('addrBookPostalCode').value = addr.postalCode || '';
+    document.getElementById('addrBookCountry').value = addr.country || '';
+    document.getElementById('addrBookIsDefault').checked = Boolean(addr.isDefault);
+}
+
+function readAndValidateAddressForm(prefix, isDefault = false) {
+    clearAddressFieldErrors(prefix);
+    const getVal = (field) => document.getElementById(`${prefix}${field}`).value.trim();
+    const fail = (field, msg) => {
+        setFieldError(document.getElementById(`${prefix}${field}`), document.getElementById(`${prefix}${field}Error`), msg);
+        return true;
+    };
+
+    const label = getVal('Label');
+    const fullName = getVal('FullName');
+    const phone = getVal('Phone');
+    const addressLine1 = getVal('Line1');
+    const addressLine2 = getVal('Line2');
+    const city = getVal('City');
+    const stateVal = getVal('State');
+    const postalCode = getVal('PostalCode');
+    const country = getVal('Country');
+
+    let hasError = false;
+    if (label.length > 40) hasError = fail('Label', 'Label must be at most 40 characters.');
+    if (fullName.length < 2) hasError = fail('FullName', 'Enter recipient full name (at least 2 characters).');
+    if (!PHONE_RE.test(phone)) hasError = fail('Phone', 'Enter a valid phone number (7 to 15 digits).');
+    if (addressLine1.length < 5) hasError = fail('Line1', 'Enter complete street / house address (at least 5 characters).');
+    if (city.length < 2) hasError = fail('City', 'Enter a valid city name.');
+    if (stateVal.length < 2) hasError = fail('State', 'Enter a valid state name.');
+    if (!POSTAL_RE.test(postalCode)) hasError = fail('PostalCode', 'Enter a valid PIN / postal code (4 to 12 characters).');
+    if (country.length < 2) hasError = fail('Country', 'Enter a valid country name.');
+
+    if (hasError) return null;
+
+    return {
+        label: label || 'Home',
+        fullName,
+        phone,
+        addressLine1,
+        addressLine2: addressLine2 || null,
+        city,
+        state: stateVal,
+        postalCode,
+        country,
+        isDefault
+    };
+}
+
+function formatAddressString(payload) {
+    const parts = [`${payload.fullName} (${payload.phone})`, payload.addressLine1];
+    if (payload.addressLine2) parts.push(payload.addressLine2);
+    parts.push(`${payload.city}, ${payload.state} - ${payload.postalCode}`);
+    parts.push(payload.country);
+    return parts.join(', ');
+}
+
+async function fetchMyAddresses() {
+    if (!state.token) {
+        state.addresses = [];
+        state.selectedCheckoutAddressId = null;
+        return [];
+    }
+    try {
+        state.addresses = await apiFetch('/api/users/me/addresses');
+        if (!state.addresses.some(a => a.id === state.selectedCheckoutAddressId)) {
+            const def = state.addresses.find(a => a.isDefault) || state.addresses[0];
+            state.selectedCheckoutAddressId = def ? def.id : null;
+        }
+    } catch {
+        state.addresses = [];
+    }
+    return state.addresses;
+}
+
+// Addresses Page (#tab-addresses)
+document.getElementById('addressesSignInBtn').onclick = () => openAuthModal('login');
+document.getElementById('addressesRegisterBtn').onclick = () => openAuthModal('register');
+document.getElementById('refreshAddressesBtn').onclick = loadAddressesTab;
+document.getElementById('cancelEditAddressBtn').onclick = () => {
+    state.editingAddressId = null;
+    resetAddressForm('addrBook');
+    renderAddressesTab();
 };
+
+async function loadAddressesTab() {
+    if (state.token) {
+        await fetchMyAddresses();
+    }
+    renderAddressesTab();
+}
+
+function renderAddressesTab() {
+    const isLoggedIn = Boolean(state.token && state.user);
+    document.getElementById('addressesLockedCard').classList.toggle('hidden', isLoggedIn);
+    document.getElementById('addressesWorkspace').classList.toggle('hidden', !isLoggedIn);
+    document.getElementById('refreshAddressesBtn').classList.toggle('hidden', !isLoggedIn);
+    if (!isLoggedIn) return;
+
+    const editing = state.editingAddressId != null;
+    document.getElementById('addressBookFormTitle').textContent = editing ? 'Edit Shipping Address' : 'Add Shipping Address';
+    document.getElementById('saveAddressBookBtn').textContent = editing ? 'Update Shipping Address' : 'Save Shipping Address';
+    document.getElementById('cancelEditAddressBtn').classList.toggle('hidden', !editing);
+
+    const listEl = document.getElementById('addressBookList');
+    if (!state.addresses.length) {
+        listEl.innerHTML = '<div class="cart-empty">No shipping addresses saved yet. Enter your delivery address using the form on the left.</div>';
+        return;
+    }
+
+    listEl.innerHTML = state.addresses.map(a => `
+        <article class="address-card">
+            <div class="order-top">
+                <div class="nav-actions">
+                    <strong>${esc(a.fullName)}</strong>
+                    <span class="chip">${esc(a.label || 'Home')}</span>
+                    ${a.isDefault ? '<span class="badge badge-delivered">Default</span>' : ''}
+                </div>
+                <span class="stock">${esc(a.phone)}</span>
+            </div>
+            <p>${esc(a.addressLine1)}${a.addressLine2 ? `, ${esc(a.addressLine2)}` : ''}</p>
+            <p>${esc(a.city)}, ${esc(a.state)} - ${esc(a.postalCode)}, ${esc(a.country)}</p>
+            <div class="nav-actions">
+                ${state.cart.length ? `<button type="button" class="btn btn-primary btn-sm" onclick="useAddressForCheckout(${Number(a.id)})">Deliver Here</button>` : ''}
+                <button type="button" class="btn btn-secondary btn-sm" onclick="editSavedAddress(${Number(a.id)})">Edit</button>
+                ${!a.isDefault ? `<button type="button" class="btn btn-secondary btn-sm" onclick="setDefaultAddress(${Number(a.id)})">Set Default</button>` : ''}
+                <button type="button" class="btn btn-ghost btn-sm cart-remove-btn" onclick="deleteSavedAddress(${Number(a.id)})">Delete</button>
+            </div>
+        </article>
+    `).join('');
+}
+
+document.getElementById('addressBookForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const errBanner = document.getElementById('addressBookFormError');
+    errBanner.classList.add('hidden');
+
+    if (!state.token) {
+        renderAddressesTab();
+        openAuthModal('login');
+        showToast('Please sign in or register before saving an address.', true);
+        return;
+    }
+
+    const payload = readAndValidateAddressForm('addrBook', document.getElementById('addrBookIsDefault').checked);
+    if (!payload) {
+        errBanner.textContent = 'Please complete all highlighted shipping address fields.';
+        errBanner.classList.remove('hidden');
+        return;
+    }
+
+    try {
+        if (state.editingAddressId != null) {
+            await apiFetch(`/api/users/me/addresses/${state.editingAddressId}`, {
+                method: 'PUT',
+                body: JSON.stringify(payload)
+            });
+            showToast('Shipping address updated!');
+        } else {
+            const saved = await apiFetch('/api/users/me/addresses', {
+                method: 'POST',
+                body: JSON.stringify(payload)
+            });
+            state.selectedCheckoutAddressId = saved.id;
+            showToast('Shipping address saved!');
+        }
+        state.editingAddressId = null;
+        resetAddressForm('addrBook');
+        await fetchMyAddresses();
+        renderAddressesTab();
+    } catch (err) {
+        errBanner.textContent = err.message;
+        errBanner.classList.remove('hidden');
+    }
+};
+
+window.editSavedAddress = (id) => {
+    const addr = state.addresses.find(a => a.id === id);
+    if (!addr) return;
+    state.editingAddressId = id;
+    populateAddressBookForm(addr);
+    renderAddressesTab();
+};
+
+window.setDefaultAddress = async (id) => {
+    try {
+        await apiFetch(`/api/users/me/addresses/${id}/default`, { method: 'PUT' });
+        state.selectedCheckoutAddressId = id;
+        await fetchMyAddresses();
+        renderAddressesTab();
+        showToast('Default shipping address updated');
+    } catch (err) {
+        showToast(err.message, true);
+    }
+};
+
+window.deleteSavedAddress = async (id) => {
+    try {
+        await apiFetch(`/api/users/me/addresses/${id}`, { method: 'DELETE' });
+        if (state.editingAddressId === id) {
+            state.editingAddressId = null;
+            resetAddressForm('addrBook');
+        }
+        await fetchMyAddresses();
+        renderAddressesTab();
+        showToast('Shipping address deleted');
+    } catch (err) {
+        showToast(err.message, true);
+    }
+};
+
+window.useAddressForCheckout = async (id) => {
+    state.selectedCheckoutAddressId = id;
+    await openCartDrawer('address');
+};
+
+// Cart & Checkout Drawer
+const cartModal = document.getElementById('cartModal');
+document.getElementById('openCartBtn').onclick = () => openCartDrawer('cart');
 document.getElementById('closeCartModalBtn').onclick = () => cartModal.classList.add('hidden');
 cartModal.addEventListener('click', (e) => {
     if (e.target === cartModal) cartModal.classList.add('hidden');
 });
 
-function renderCartModal() {
+document.getElementById('backToCartBtn').onclick = () => openCartDrawer('cart');
+document.getElementById('cartSignInBtn').onclick = () => {
+    state.pendingCheckout = true;
+    cartModal.classList.add('hidden');
+    openAuthModal('login');
+};
+document.getElementById('proceedToAddressBtn').onclick = async () => {
+    if (!state.token) {
+        state.pendingCheckout = true;
+        cartModal.classList.add('hidden');
+        openAuthModal('login');
+        showToast('Please sign in or register to fill your shipping address.', true);
+        return;
+    }
+    if (!state.cart.length) return;
+    await fetchMyAddresses();
+    await openCartDrawer('address');
+};
+document.getElementById('openAddressesPageFromCheckoutBtn').onclick = () => {
+    cartModal.classList.add('hidden');
+    switchTab('addresses');
+};
+
+async function openCartDrawer(step = 'cart') {
+    state.cartStep = (step === 'address' && state.token && state.cart.length) ? 'address' : 'cart';
+    renderCartDrawer();
+    cartModal.classList.remove('hidden');
+}
+
+function renderCartDrawer() {
+    const isAddressStep = state.cartStep === 'address' && Boolean(state.token) && state.cart.length > 0;
+    document.getElementById('backToCartBtn').classList.toggle('hidden', !isAddressStep);
+    document.getElementById('cartDrawerTitle').textContent = isAddressStep ? 'Shipping Address' : 'Your Shopping Cart';
+
+    document.getElementById('cartItems').classList.toggle('hidden', isAddressStep);
+    document.getElementById('cartFooterItems').classList.toggle('hidden', isAddressStep);
+    document.getElementById('cartStepAddress').classList.toggle('hidden', !isAddressStep);
+    document.getElementById('cartFooterAddress').classList.toggle('hidden', !isAddressStep);
+
+    renderCartItemsList();
+    if (isAddressStep) {
+        renderCheckoutAddressStep();
+    }
+}
+
+function renderCartItemsList() {
     const container = document.getElementById('cartItems');
     const summaryEl = document.getElementById('cartItemSummary');
-    const placeOrderBtn = document.getElementById('placeOrderBtn');
+    const proceedBtn = document.getElementById('proceedToAddressBtn');
+    const guestSignInBtn = document.getElementById('cartSignInBtn');
+    const guestNotice = document.getElementById('cartGuestNotice');
+    const isLoggedIn = Boolean(state.token && state.user);
+
     const totalCount = state.cart.reduce((sum, item) => sum + item.quantity, 0);
     if (summaryEl) {
-        summaryEl.textContent = `${totalCount} ${totalCount === 1 ? 'item' : 'items'}`;
+        summaryEl.textContent = state.cartStep === 'address'
+            ? `Step 2 of 2 • ${totalCount} ${totalCount === 1 ? 'item' : 'items'}`
+            : `${totalCount} ${totalCount === 1 ? 'item' : 'items'}`;
     }
+
     if (!state.cart.length) {
         container.innerHTML = '<div class="cart-empty">Your cart is empty. Add products from the catalog to get started.</div>';
         document.getElementById('cartTotal').textContent = '₹0.00';
-        placeOrderBtn.disabled = true;
+        document.getElementById('cartAddressTotal').textContent = '₹0.00';
+        proceedBtn.disabled = true;
+        proceedBtn.classList.toggle('hidden', !isLoggedIn);
+        guestSignInBtn.classList.toggle('hidden', isLoggedIn || !state.cart.length);
+        guestNotice.classList.add('hidden');
         return;
     }
-    placeOrderBtn.disabled = false;
+
     let total = 0;
     container.innerHTML = state.cart.map((item, idx) => {
         const product = state.products.find(p => p.id === item.productId) || {};
@@ -457,8 +835,68 @@ function renderCartModal() {
             </article>
         `;
     }).join('');
-    document.getElementById('cartTotal').textContent = `₹${total.toFixed(2)}`;
+
+    const formattedTotal = `₹${total.toFixed(2)}`;
+    document.getElementById('cartTotal').textContent = formattedTotal;
+    document.getElementById('cartAddressTotal').textContent = formattedTotal;
+
+    proceedBtn.disabled = false;
+    proceedBtn.classList.toggle('hidden', !isLoggedIn);
+    guestSignInBtn.classList.toggle('hidden', isLoggedIn);
+    guestNotice.classList.toggle('hidden', isLoggedIn);
 }
+
+function renderCheckoutAddressStep() {
+    const savedSection = document.getElementById('checkoutSavedAddressesSection');
+    const savedListEl = document.getElementById('checkoutSavedAddressesList');
+    const newFormSection = document.getElementById('checkoutAddressForm');
+    const useNewRadio = document.getElementById('checkoutUseNewRadio');
+    const newOptionCard = document.getElementById('checkoutNewAddressOptionCard');
+    const errBanner = document.getElementById('checkoutAddressError');
+    errBanner.classList.add('hidden');
+
+    const hasSaved = state.addresses.length > 0;
+    savedSection.classList.toggle('hidden', !hasSaved);
+
+    if (hasSaved) {
+        if (state.selectedCheckoutAddressId !== 'new'
+            && !state.addresses.some(a => a.id === state.selectedCheckoutAddressId)) {
+            const def = state.addresses.find(a => a.isDefault) || state.addresses[0];
+            state.selectedCheckoutAddressId = def.id;
+        }
+        const usingNew = state.selectedCheckoutAddressId === 'new';
+        savedListEl.innerHTML = state.addresses.map(a => {
+            const checked = a.id === state.selectedCheckoutAddressId;
+            return `
+                <label class="checkout-address-option ${checked ? 'selected' : ''}">
+                    <input type="radio" name="checkoutAddressChoice" value="${Number(a.id)}" ${checked ? 'checked' : ''} onchange="selectCheckoutAddress(${Number(a.id)})" />
+                    <div>
+                        <div class="nav-actions">
+                            <strong>${esc(a.fullName)}</strong>
+                            <span class="chip">${esc(a.label || 'Home')}</span>
+                            ${a.isDefault ? '<span class="badge badge-delivered">Default</span>' : ''}
+                        </div>
+                        <span>${esc(a.addressLine1)}${a.addressLine2 ? `, ${esc(a.addressLine2)}` : ''}</span>
+                        <span class="stock">${esc(a.city)}, ${esc(a.state)} - ${esc(a.postalCode)}, ${esc(a.country)} • ${esc(a.phone)}</span>
+                    </div>
+                </label>
+            `;
+        }).join('');
+
+        useNewRadio.checked = usingNew;
+        newOptionCard.classList.toggle('selected', usingNew);
+        useNewRadio.onchange = () => window.selectCheckoutAddress('new');
+        newFormSection.classList.toggle('hidden', !usingNew);
+    } else {
+        state.selectedCheckoutAddressId = 'new';
+        newFormSection.classList.remove('hidden');
+    }
+}
+
+window.selectCheckoutAddress = (choice) => {
+    state.selectedCheckoutAddressId = choice;
+    renderCheckoutAddressStep();
+};
 
 window.updateCartQty = (idx, delta) => {
     const item = state.cart[idx];
@@ -470,33 +908,72 @@ window.updateCartQty = (idx, delta) => {
         item.quantity = nextQty;
     }
     renderCartBadge();
-    renderCartModal();
+    renderCartDrawer();
 };
 
 window.removeCartItem = (idx) => {
     state.cart.splice(idx, 1);
     renderCartBadge();
-    renderCartModal();
+    renderCartDrawer();
 };
 
 document.getElementById('placeOrderBtn').onclick = async () => {
     if (!state.token) {
+        state.pendingCheckout = true;
         cartModal.classList.add('hidden');
         openAuthModal('login');
-        showToast('Please sign in to place an order', true);
+        showToast('Please sign in or register to place an order', true);
         return;
     }
     if (!state.cart.length) return;
+
+    const errBanner = document.getElementById('checkoutAddressError');
+    errBanner.classList.add('hidden');
+    let finalShippingAddress = '';
+
+    const selectedSaved = state.addresses.find(a => a.id === state.selectedCheckoutAddressId);
+    if (selectedSaved && state.selectedCheckoutAddressId !== 'new') {
+        finalShippingAddress = selectedSaved.formattedAddress;
+    } else {
+        const shouldSave = document.getElementById('checkoutSaveAddressCheck').checked;
+        const addressPayload = readAndValidateAddressForm('checkoutAddr', state.addresses.length === 0);
+        if (!addressPayload) {
+            errBanner.textContent = 'Please enter a complete shipping address before Checkout & Pay.';
+            errBanner.classList.remove('hidden');
+            return;
+        }
+        if (shouldSave) {
+            try {
+                const saved = await apiFetch('/api/users/me/addresses', {
+                    method: 'POST',
+                    body: JSON.stringify(addressPayload)
+                });
+                await fetchMyAddresses();
+                state.selectedCheckoutAddressId = saved.id;
+                renderAddressesTab();
+                finalShippingAddress = saved.formattedAddress;
+            } catch (err) {
+                errBanner.textContent = err.message;
+                errBanner.classList.remove('hidden');
+                return;
+            }
+        } else {
+            finalShippingAddress = formatAddressString(addressPayload);
+        }
+    }
+
     try {
         const order = await apiFetch('/api/orders', {
             method: 'POST',
             body: JSON.stringify({
                 items: state.cart.map(c => ({ productId: c.productId, quantity: c.quantity })),
-                shippingAddress: document.getElementById('checkoutAddress').value.trim(),
+                shippingAddress: finalShippingAddress,
                 simulatePaymentFailure: document.getElementById('simulateFailureCheck').checked
             })
         });
         state.cart = [];
+        state.cartStep = 'cart';
+        resetAddressForm('checkoutAddr');
         renderCartBadge();
         cartModal.classList.add('hidden');
         showToast(`Order #${order.id} placed! Status: ${order.status}`);
@@ -532,6 +1009,7 @@ async function loadOrders() {
                     </div>
                     <strong>₹${Number(o.total).toFixed(2)}</strong>
                 </div>
+                ${o.shippingAddress ? `<p class="stock">Ship to: ${esc(o.shippingAddress)}</p>` : ''}
                 <ul class="order-items">
                     ${o.items.map(i => `<li>${esc(i.nameSnapshot)} × ${Number(i.quantity)} — ₹${Number(i.priceSnapshot).toFixed(2)}</li>`).join('')}
                 </ul>
@@ -708,5 +1186,6 @@ window.advanceDelivery = async (deliveryId, status) => {
 };
 
 renderAuthArea();
+renderAddressesTab();
 renderCartBadge();
 validateStoredSession().finally(() => loadProducts());

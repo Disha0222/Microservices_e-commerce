@@ -3,10 +3,13 @@ package com.shopmesh.user.controller;
 import com.shopmesh.user.config.GatewayHeaderAuthFilter;
 import com.shopmesh.user.config.RateLimitFilter;
 import com.shopmesh.user.config.SecurityConfig;
+import com.shopmesh.user.dto.AddressResponse;
 import com.shopmesh.user.dto.AuthResponse;
 import com.shopmesh.user.dto.UserResponse;
 import com.shopmesh.user.entity.Role;
+import com.shopmesh.user.exception.AddressNotFoundException;
 import com.shopmesh.user.exception.UserNotFoundException;
+import com.shopmesh.user.service.AddressService;
 import com.shopmesh.user.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,9 +20,12 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
+import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -34,6 +40,9 @@ class AuthControllerTest {
 
     @MockitoBean
     private UserService userService;
+
+    @MockitoBean
+    private AddressService addressService;
 
     @Test
     void registerValidatesAndReturns201() throws Exception {
@@ -97,5 +106,54 @@ class AuthControllerTest {
                         .header("X-User-Role", "CUSTOMER"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(7));
+    }
+
+    @Test
+    void addressesRequireAuthentication() throws Exception {
+        mockMvc.perform(get("/api/users/me/addresses"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401));
+
+        mockMvc.perform(post("/api/users/me/addresses")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"fullName\":\"Disha\",\"phone\":\"9876543210\",\"addressLine1\":\"Line 1\",\"city\":\"Pune\",\"state\":\"Maharashtra\",\"postalCode\":\"411001\",\"country\":\"India\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void createAndListAddressesWorksForAuthenticatedUser() throws Exception {
+        AddressResponse saved = new AddressResponse(
+                12L, "Home", "Disha Kukade", "9876543210",
+                "Flat 101, Park View", null, "Pune", "Maharashtra", "411001", "India",
+                true, "Disha Kukade (9876543210), Flat 101, Park View, Pune, Maharashtra - 411001, India", Instant.now());
+        when(addressService.createAddress(eq(7L), any())).thenReturn(saved);
+        when(addressService.listAddresses(7L)).thenReturn(List.of(saved));
+
+        mockMvc.perform(post("/api/users/me/addresses")
+                        .header("X-User-Id", "7")
+                        .header("X-User-Role", "CUSTOMER")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"label\":\"Home\",\"fullName\":\"Disha Kukade\",\"phone\":\"9876543210\",\"addressLine1\":\"Flat 101, Park View\",\"city\":\"Pune\",\"state\":\"Maharashtra\",\"postalCode\":\"411001\",\"country\":\"India\",\"isDefault\":true}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(12))
+                .andExpect(jsonPath("$.isDefault").value(true));
+
+        mockMvc.perform(get("/api/users/me/addresses")
+                        .header("X-User-Id", "7")
+                        .header("X-User-Role", "CUSTOMER"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].city").value("Pune"));
+    }
+
+    @Test
+    void deleteMissingAddressReturns404() throws Exception {
+        org.mockito.Mockito.doThrow(new AddressNotFoundException("Shipping address not found"))
+                .when(addressService).deleteAddress(7L, 999L);
+
+        mockMvc.perform(delete("/api/users/me/addresses/999")
+                        .header("X-User-Id", "7")
+                        .header("X-User-Role", "CUSTOMER"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Shipping address not found"));
     }
 }

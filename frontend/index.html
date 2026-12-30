@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ShopMesh | Microservices &amp; GenAI E-Commerce</title>
-    <link rel="stylesheet" href="styles.css?v=5" />
+    <link rel="stylesheet" href="styles.css?v=6" />
 </head>
 <body>
     <header class="topbar">
@@ -17,6 +17,7 @@
         </div>
         <div class="nav-actions">
             <button class="btn btn-ghost tab-btn active" data-tab="catalog">Catalog</button>
+            <button class="btn btn-ghost tab-btn" data-tab="addresses" id="addressesTabBtn">Addresses</button>
             <button class="btn btn-ghost tab-btn" data-tab="orders">Orders &amp; Delivery</button>
             <button class="btn btn-ghost tab-btn hidden" id="adminTabBtn" data-tab="admin">Admin Console</button>
             <button class="btn btn-secondary" id="openAssistantBtn">AI Assistant</button>
@@ -70,6 +71,49 @@
                 <button id="refreshOrdersBtn" class="btn btn-secondary">Refresh Orders</button>
             </div>
             <div id="ordersList" class="orders-list"></div>
+        </section>
+
+        <!-- Shipping Addresses Tab -->
+        <section id="tab-addresses" class="tab-panel hidden">
+            <div class="section-header">
+                <h2>My Shipping Addresses</h2>
+                <button type="button" id="refreshAddressesBtn" class="btn btn-secondary hidden">Refresh Addresses</button>
+            </div>
+
+            <div id="addressesLockedCard" class="card auth-lock-card">
+                <span class="badge badge-warn">Sign In Required</span>
+                <h3>Please sign in or register to enter your shipping address</h3>
+                <p class="stock">Shipping addresses cannot be filled unless you are logged in or registered. Sign in or create an account to add and manage your delivery addresses.</p>
+                <div class="nav-actions">
+                    <button type="button" id="addressesSignInBtn" class="btn btn-primary">Sign In</button>
+                    <button type="button" id="addressesRegisterBtn" class="btn btn-secondary">Register Account</button>
+                </div>
+            </div>
+
+            <div id="addressesWorkspace" class="admin-grid hidden">
+                <div class="card">
+                    <div class="section-header">
+                        <h3 id="addressBookFormTitle">Add Shipping Address</h3>
+                        <button type="button" id="cancelEditAddressBtn" class="btn btn-secondary btn-sm hidden">Cancel Edit</button>
+                    </div>
+                    <form id="addressBookForm" class="stack-form" novalidate>
+                        <div id="addressBookFormError" class="toast error hidden" role="alert"></div>
+                        <div id="addressBookFields" class="stack-form"></div>
+                        <label class="checkbox-row">
+                            <input id="addrBookIsDefault" type="checkbox" />
+                            Set as default shipping address
+                        </label>
+                        <button type="submit" id="saveAddressBookBtn" class="btn btn-primary">Save Shipping Address</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="section-header">
+                        <h3>Saved Shipping Addresses</h3>
+                    </div>
+                    <div id="addressBookList" class="stack-list"></div>
+                </div>
+            </div>
         </section>
 
         <!-- Admin Tab -->
@@ -158,30 +202,78 @@
         </div>
     </div>
 
-    <!-- Cart Drawer -->
+    <!-- Cart & Checkout Drawer -->
     <div id="cartModal" class="modal cart-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="cartDrawerTitle">
         <aside class="cart-drawer">
             <div class="section-header cart-header">
-                <div>
-                    <h3 id="cartDrawerTitle">Your Shopping Cart</h3>
-                    <span id="cartItemSummary" class="stock">0 items</span>
+                <div class="cart-title-wrap">
+                    <button type="button" id="backToCartBtn" class="btn btn-secondary btn-sm hidden">&larr; Back</button>
+                    <div>
+                        <h3 id="cartDrawerTitle">Your Shopping Cart</h3>
+                        <span id="cartItemSummary" class="stock">0 items</span>
+                    </div>
                 </div>
                 <button type="button" class="btn close-btn" id="closeCartModalBtn" aria-label="Close cart">&times;</button>
             </div>
+
+            <!-- Step 1: Cart Items -->
             <div id="cartItems" class="cart-items-scroll"></div>
-            <div class="cart-footer">
-                <label>Shipping Address
-                    <input id="checkoutAddress" type="text" value="221B MG Road, Pune, Maharashtra 411001" />
-                </label>
+
+            <!-- Step 2: Shipping Address & Pre-Payment Review -->
+            <div id="cartStepAddress" class="cart-items-scroll hidden">
+                <div class="address-step-banner">
+                    <span class="badge badge-status">Step 2 of 2</span>
+                    <button type="button" id="openAddressesPageFromCheckoutBtn" class="inline-link-btn">Manage Saved Addresses</button>
+                </div>
+
+                <div id="checkoutSavedAddressesSection" class="stack-form hidden">
+                    <h4 class="checkout-subtitle">Choose a saved shipping address</h4>
+                    <div id="checkoutSavedAddressesList" class="stack-list"></div>
+                    <label class="checkout-address-option" id="checkoutNewAddressOptionCard">
+                        <input type="radio" name="checkoutAddressChoice" id="checkoutUseNewRadio" value="new" />
+                        <div>
+                            <strong>+ Enter a different shipping address</strong>
+                            <span class="stock">Provide a new address before Checkout &amp; Pay</span>
+                        </div>
+                    </label>
+                </div>
+
+                <form id="checkoutAddressForm" class="stack-form" novalidate>
+                    <h4 class="checkout-subtitle" id="checkoutNewAddressHeading">Enter Your Shipping Address</h4>
+                    <p class="stock">Enter your own shipping details below before completing payment.</p>
+                    <div id="checkoutAddressError" class="toast error hidden" role="alert"></div>
+                    <div id="checkoutAddressFields" class="stack-form"></div>
+                    <label class="checkbox-row">
+                        <input id="checkoutSaveAddressCheck" type="checkbox" checked />
+                        Save this address to my account for future orders
+                    </label>
+                </form>
+            </div>
+
+            <!-- Footer for Step 1 -->
+            <div id="cartFooterItems" class="cart-footer">
+                <div id="cartGuestNotice" class="cart-auth-notice hidden">
+                    Sign in or register first — guests cannot enter a shipping address or checkout.
+                </div>
+                <div class="total-row">
+                    <span>Total:</span>
+                    <strong id="cartTotal">₹0.00</strong>
+                </div>
+                <button type="button" id="proceedToAddressBtn" class="btn btn-primary">Continue to Shipping Address &rarr;</button>
+                <button type="button" id="cartSignInBtn" class="btn btn-primary hidden">Sign In / Register to Add Address</button>
+            </div>
+
+            <!-- Footer for Step 2 -->
+            <div id="cartFooterAddress" class="cart-footer hidden">
                 <label class="checkbox-row">
                     <input id="simulateFailureCheck" type="checkbox" />
                     Simulate payment failure (tests stock release compensation)
                 </label>
                 <div class="total-row">
-                    <span>Total:</span>
-                    <strong id="cartTotal">₹0.00</strong>
+                    <span>Payable Total:</span>
+                    <strong id="cartAddressTotal">₹0.00</strong>
                 </div>
-                <button id="placeOrderBtn" class="btn btn-primary">Checkout &amp; Pay</button>
+                <button type="button" id="placeOrderBtn" class="btn btn-primary">Checkout &amp; Pay</button>
             </div>
         </aside>
     </div>
@@ -204,6 +296,6 @@
         </form>
     </aside>
 
-    <script src="app.js?v=5"></script>
+    <script src="app.js?v=6"></script>
 </body>
 </html>
