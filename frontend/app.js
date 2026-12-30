@@ -207,6 +207,68 @@ const authErrorEl = document.getElementById('authError');
 const switchLoginBtn = document.getElementById('switchLoginBtn');
 const switchRegisterBtn = document.getElementById('switchRegisterBtn');
 const authNameInput = document.getElementById('authName');
+const authEmailInput = document.getElementById('authEmail');
+const authPasswordInput = document.getElementById('authPassword');
+const authNameErrorEl = document.getElementById('authNameError');
+const authEmailErrorEl = document.getElementById('authEmailError');
+const authPasswordErrorEl = document.getElementById('authPasswordError');
+const passwordRulesHintEl = document.getElementById('passwordRulesHint');
+
+const STRICT_EMAIL_RE = /^[A-Za-z0-9](?:[A-Za-z0-9._%+-]{0,62}[A-Za-z0-9])?@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*\.[A-Za-z]{2,10}$/;
+const EMAIL_TYPO_DOMAINS = {
+    'gmai.com': 'gmail.com', 'gmial.com': 'gmail.com', 'gamil.com': 'gmail.com', 'gnail.com': 'gmail.com', 'gmail.co': 'gmail.com',
+    'hotmal.com': 'hotmail.com', 'hotmial.com': 'hotmail.com', 'hotnail.com': 'hotmail.com',
+    'yaho.com': 'yahoo.com', 'yahooo.com': 'yahoo.com',
+    'outlok.com': 'outlook.com', 'outllok.com': 'outlook.com'
+};
+const DISPOSABLE_DOMAINS = new Set([
+    'mailinator.com', 'tempmail.com', '10minutemail.com', 'guerrillamail.com', 'yopmail.com', 'throwawaymail.com'
+]);
+
+function setFieldError(inputEl, errorEl, message) {
+    if (message) {
+        errorEl.textContent = message;
+        errorEl.classList.remove('hidden');
+        inputEl.classList.add('input-invalid');
+    } else {
+        errorEl.textContent = '';
+        errorEl.classList.add('hidden');
+        inputEl.classList.remove('input-invalid');
+    }
+}
+
+function validateEmailAddress(email) {
+    if (!email) return 'Email address is required.';
+    if (!STRICT_EMAIL_RE.test(email)) {
+        return 'Invalid email addressing format. Please enter a valid address (e.g. name@gmail.com, name@hotmail.com, name@outlook.com).';
+    }
+    const domain = email.split('@')[1].toLowerCase();
+    if (EMAIL_TYPO_DOMAINS[domain]) {
+        return `Email domain '${domain}' looks misspelled. Did you mean '${EMAIL_TYPO_DOMAINS[domain]}'?`;
+    }
+    if (DISPOSABLE_DOMAINS.has(domain)) {
+        return `Disposable domain '${domain}' is not allowed. Use Gmail, Hotmail, Outlook, or another valid email provider.`;
+    }
+    return '';
+}
+
+function validatePasswordFormat(password, isRegister) {
+    if (!password) return 'Password is required.';
+    if (!isRegister) {
+        if (password.length < 8) {
+            return 'Password must be at least 8 characters (including 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character).';
+        }
+        return '';
+    }
+    const missing = [];
+    if (password.length < 8 || password.length > 72) missing.push('8-72 characters');
+    if (/\s/.test(password)) missing.push('no spaces');
+    if (!/[A-Z]/.test(password)) missing.push('1 uppercase letter (A-Z)');
+    if (!/[a-z]/.test(password)) missing.push('1 lowercase letter (a-z)');
+    if (!/[0-9]/.test(password)) missing.push('1 number (0-9)');
+    if (!/[^A-Za-z0-9\s]/.test(password)) missing.push('1 special character (e.g. @, #, $, !)');
+    return missing.length ? `Password must contain: ${missing.join(', ')}.` : '';
+}
 
 function clearSession() {
     state.token = '';
@@ -232,6 +294,9 @@ function showAuthError(message, offerRegister = false) {
 function clearAuthError() {
     authErrorEl.textContent = '';
     authErrorEl.classList.add('hidden');
+    setFieldError(authNameInput, authNameErrorEl, '');
+    setFieldError(authEmailInput, authEmailErrorEl, '');
+    setFieldError(authPasswordInput, authPasswordErrorEl, '');
 }
 
 function openAuthModal(mode) {
@@ -239,6 +304,7 @@ function openAuthModal(mode) {
     const isRegister = mode === 'register';
     document.getElementById('authModalTitle').textContent = isRegister ? 'Create Customer Account' : 'Sign In to ShopMesh';
     document.getElementById('nameFieldWrap').classList.toggle('hidden', !isRegister);
+    passwordRulesHintEl.classList.toggle('hidden', !isRegister);
     authNameInput.required = isRegister;
     document.getElementById('authSubmitBtn').textContent = isRegister ? 'Register' : 'Login';
     switchLoginBtn.className = `btn btn-sm ${isRegister ? 'btn-secondary' : 'btn-primary'}`;
@@ -256,16 +322,34 @@ switchRegisterBtn.onclick = () => openAuthModal('register');
 document.getElementById('authForm').onsubmit = async (e) => {
     e.preventDefault();
     clearAuthError();
-    const email = document.getElementById('authEmail').value.trim();
-    const password = document.getElementById('authPassword').value;
+    const isRegister = state.authMode === 'register';
+    const email = authEmailInput.value.trim();
+    const password = authPasswordInput.value;
     const name = authNameInput.value.trim();
-    if (state.authMode === 'register' && name.length < 2) {
-        showAuthError('Full Name must be at least 2 characters');
+
+    let hasError = false;
+    if (isRegister && name.length < 2) {
+        setFieldError(authNameInput, authNameErrorEl, 'Full name must be at least 2 characters.');
+        hasError = true;
+    }
+    const emailErr = validateEmailAddress(email);
+    if (emailErr) {
+        setFieldError(authEmailInput, authEmailErrorEl, emailErr);
+        hasError = true;
+    }
+    const passErr = validatePasswordFormat(password, isRegister);
+    if (passErr) {
+        setFieldError(authPasswordInput, authPasswordErrorEl, passErr);
+        hasError = true;
+    }
+    if (hasError) {
+        showAuthError('Please fix the highlighted email/password errors below.');
         return;
     }
+
     try {
-        const path = state.authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
-        const payload = state.authMode === 'login' ? { email, password } : { name, email, password };
+        const path = isRegister ? '/api/auth/register' : '/api/auth/login';
+        const payload = isRegister ? { name, email, password } : { email, password };
         const res = await apiFetch(path, { method: 'POST', body: JSON.stringify(payload) });
         state.token = res.token;
         state.user = res.user;
@@ -276,7 +360,12 @@ document.getElementById('authForm').onsubmit = async (e) => {
         renderAuthArea();
         showToast(`Welcome, ${state.user.name}!`);
     } catch (err) {
-        const notRegistered = state.authMode === 'login' && (err.status === 404 || /not registered/i.test(err.message));
+        const notRegistered = !isRegister && (err.status === 404 || /not registered/i.test(err.message));
+        if (/email/i.test(err.message)) {
+            setFieldError(authEmailInput, authEmailErrorEl, err.message);
+        } else if (/password/i.test(err.message)) {
+            setFieldError(authPasswordInput, authPasswordErrorEl, err.message);
+        }
         showAuthError(err.message, notRegistered);
     }
 };

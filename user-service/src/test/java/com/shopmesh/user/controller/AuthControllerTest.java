@@ -49,6 +49,26 @@ class AuthControllerTest {
     }
 
     @Test
+    void registerRejectsInvalidEmailDomainWith400() throws Exception {
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Disha\",\"email\":\"disha@gmai.com\",\"password\":\"Password123!\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value("Email domain 'gmai.com' looks misspelled. Did you mean 'gmail.com'?"));
+    }
+
+    @Test
+    void registerRejectsWeakPasswordWith400() throws Exception {
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Disha\",\"email\":\"disha@gmail.com\",\"password\":\"password123\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value("Password must contain: 1 uppercase letter (A-Z), 1 special character (e.g. @, #, $, !)."));
+    }
+
+    @Test
     void loginWithUnregisteredEmailReturns404WithClearMessage() throws Exception {
         when(userService.login(any())).thenThrow(new UserNotFoundException("User is not registered. Please register first."));
 

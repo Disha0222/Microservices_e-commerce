@@ -211,5 +211,8 @@ input, select, textarea {
     background: none; border: none; color: #93c5fd; text-decoration: underline;
     cursor: pointer; font: inherit; font-weight: 600; padding: 0; margin-left: 0.4rem;
 }
+.field-error { color: #fca5a5; font-size: 0.78rem; margin-top: 0.15rem; }
+.field-hint { color: var(--muted); font-size: 0.75rem; margin-top: 0.1rem; }
+input.input-invalid { border-color: var(--danger); }
 
 .hidden { display: none !important; }

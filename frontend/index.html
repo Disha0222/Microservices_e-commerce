@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ShopMesh | Microservices &amp; GenAI E-Commerce</title>
-    <link rel="stylesheet" href="styles.css?v=2" />
+    <link rel="stylesheet" href="styles.css?v=3" />
 </head>
 <body>
     <header class="topbar">
@@ -143,16 +143,20 @@
                 <button id="switchLoginBtn" class="btn btn-sm btn-primary">Login</button>
                 <button id="switchRegisterBtn" class="btn btn-sm btn-secondary">Register</button>
             </div>
-            <form id="authForm" class="stack-form">
+            <form id="authForm" class="stack-form" novalidate>
                 <div id="authError" class="toast error hidden" role="alert"></div>
                 <label id="nameFieldWrap" class="hidden">Full Name
                     <input id="authName" placeholder="Disha Kukade" />
+                    <span id="authNameError" class="field-error hidden"></span>
                 </label>
                 <label>Email
-                    <input id="authEmail" type="email" required placeholder="disha@example.com" />
+                    <input id="authEmail" type="email" required placeholder="e.g. disha@gmail.com or disha@hotmail.com" />
+                    <span id="authEmailError" class="field-error hidden"></span>
                 </label>
                 <label>Password
-                    <input id="authPassword" type="password" required minlength="8" placeholder="Minimum 8 chars" />
+                    <input id="authPassword" type="password" required minlength="8" placeholder="Min 8 chars (A-Z, a-z, 0-9, !@#$)" />
+                    <span id="passwordRulesHint" class="field-hint hidden">Must include 8+ chars, 1 uppercase (A-Z), 1 lowercase (a-z), 1 number (0-9), and 1 special character (!@#$).</span>
+                    <span id="authPasswordError" class="field-error hidden"></span>
                 </label>
                 <button type="submit" class="btn btn-primary" id="authSubmitBtn">Login</button>
             </form>
@@ -202,6 +206,6 @@
         </form>
     </aside>
 
-    <script src="app.js?v=2"></script>
+    <script src="app.js?v=3"></script>
 </body>
 </html>
