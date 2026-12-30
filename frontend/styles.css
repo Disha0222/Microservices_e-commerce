@@ -38,9 +38,138 @@ body {
     border-bottom: 1px solid var(--border);
 }
 
+.topbar-left {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
 .brand { display: flex; align-items: center; gap: 0.75rem; }
+.brand-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
 .brand h1 { margin: 0; font-size: 1.2rem; }
 .brand p { margin: 0; font-size: 0.75rem; color: var(--muted); }
+.location-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.65rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: #93c5fd;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+.location-pill:hover {
+    border-color: var(--primary);
+    background: var(--surface-2);
+}
+
+.account-menu-wrap {
+    position: relative;
+}
+.account-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.48rem 0.85rem;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+.account-trigger:hover,
+.account-menu-wrap.open .account-trigger {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+}
+.account-chevron {
+    transition: transform 0.15s ease;
+}
+.account-menu-wrap.open .account-chevron {
+    transform: rotate(180deg);
+}
+.account-dropdown {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 0.5rem);
+    width: min(265px, calc(100vw - 24px));
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 16px 36px rgba(2, 6, 23, 0.65);
+    padding: 0.5rem;
+    z-index: 45;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+.account-dropdown-head {
+    padding: 0.55rem 0.65rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+.account-dropdown-head-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.82rem;
+    color: var(--muted);
+}
+.account-signin-btn {
+    width: 100%;
+    padding: 0.45rem 0.75rem;
+    font-size: 0.86rem;
+}
+.account-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 0.25rem 0;
+}
+.account-menu-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.55rem 0.7rem;
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+}
+.account-menu-item:hover,
+.account-menu-item.active {
+    background: var(--surface-2);
+    color: #93c5fd;
+}
+.account-menu-item.danger {
+    color: #fca5a5;
+}
+.account-menu-item.danger:hover {
+    background: rgba(239, 68, 68, 0.16);
+}
+.cart-header-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
 .logo-dot {
     width: 14px; height: 14px; border-radius: 50%;
     background: linear-gradient(135deg, var(--primary), var(--accent));
@@ -412,19 +541,185 @@ input, select, textarea {
 .checkbox-row input { width: auto; }
 .total-row { display: flex; justify-content: space-between; font-size: 1.1rem; }
 
-.drawer {
-    position: fixed; right: 0; top: 0; bottom: 0; z-index: 35;
-    width: min(390px, 100vw);
-    background: var(--surface);
-    border-left: 1px solid var(--border);
-    padding: 1.1rem;
-    display: flex; flex-direction: column; gap: 0.75rem;
+/* Movable WhatsApp-Style Floating AI Chatbot */
+.whatsapp-fab {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    z-index: 38;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    background: linear-gradient(135deg, #25d366 0%, #128c7e 100%);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 10px 26px rgba(18, 140, 126, 0.48), 0 4px 12px rgba(2, 6, 23, 0.45);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
-.assistant-messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 0.6rem; }
-.msg { padding: 0.65rem 0.85rem; border-radius: 10px; font-size: 0.88rem; }
-.msg-user { background: var(--primary); align-self: flex-end; max-width: 85%; }
-.msg-bot { background: var(--bg); border: 1px solid var(--border); align-self: flex-start; max-width: 92%; }
-.assistant-input { display: flex; gap: 0.5rem; }
+.whatsapp-fab:hover {
+    transform: scale(1.06);
+    box-shadow: 0 14px 30px rgba(37, 211, 102, 0.55), 0 6px 14px rgba(2, 6, 23, 0.55);
+}
+.whatsapp-fab.dragging {
+    cursor: grabbing;
+    transform: scale(1.08);
+    transition: none;
+}
+.whatsapp-fab-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    background: #0f172a;
+    color: #6ee7b7;
+    border: 1px solid #25d366;
+    border-radius: 999px;
+    font-size: 0.65rem;
+    font-weight: 800;
+    padding: 0.1rem 0.35rem;
+    line-height: 1.1;
+}
+
+.whatsapp-chat {
+    position: fixed;
+    right: 22px;
+    bottom: 92px;
+    z-index: 39;
+    width: min(370px, calc(100vw - 24px));
+    height: min(500px, calc(100vh - 24px));
+    background: #0b141a;
+    border: 1px solid #223833;
+    border-radius: 16px;
+    box-shadow: 0 20px 44px rgba(2, 6, 23, 0.72);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+.whatsapp-chat-header {
+    background: linear-gradient(135deg, #075e54 0%, #0b3d36 100%);
+    padding: 0.8rem 0.95rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.whatsapp-chat-agent {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+.whatsapp-chat-agent h3 {
+    margin: 0;
+    font-size: 0.95rem;
+    color: #fff;
+}
+.whatsapp-status {
+    font-size: 0.73rem;
+    color: #a7f3d0;
+}
+.whatsapp-avatar {
+    position: relative;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #25d366;
+    color: #07382e;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.whatsapp-online-dot {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #4ade80;
+    border: 2px solid #075e54;
+}
+.whatsapp-close-btn {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.25);
+    width: 34px;
+    height: 34px;
+    font-size: 1.4rem;
+}
+.whatsapp-bg {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0.85rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    background-color: #0b141a;
+    background-image: radial-gradient(rgba(37, 211, 102, 0.08) 1px, transparent 1px);
+    background-size: 18px 18px;
+}
+.msg {
+    padding: 0.6rem 0.8rem;
+    border-radius: 12px;
+    font-size: 0.86rem;
+    line-height: 1.42;
+}
+.msg-user {
+    background: #005c4b;
+    color: #e9edef;
+    align-self: flex-end;
+    max-width: 85%;
+    border-top-right-radius: 3px;
+}
+.msg-bot {
+    background: #202c33;
+    color: #e9edef;
+    border: 1px solid #2a3942;
+    align-self: flex-start;
+    max-width: 90%;
+    border-top-left-radius: 3px;
+}
+.whatsapp-input-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.65rem 0.75rem;
+    background: #1f2c34;
+    border-top: 1px solid #2a3942;
+}
+.whatsapp-input-bar input {
+    border-radius: 999px;
+    background: #2a3942;
+    border-color: transparent;
+    padding: 0.55rem 0.9rem;
+    font-size: 0.86rem;
+}
+.whatsapp-input-bar input:focus {
+    outline: none;
+    border-color: #25d366;
+}
+.whatsapp-send-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: none;
+    background: #25d366;
+    color: #07382e;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s ease;
+}
+.whatsapp-send-btn:hover {
+    background: #22c55e;
+}
 
 .toast {
     position: relative;

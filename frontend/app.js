@@ -23,8 +23,11 @@ const state = {
 };
 
 const els = {
-    authArea: document.getElementById('authArea'),
-    adminTabBtn: document.getElementById('adminTabBtn'),
+    accountMenuWrap: document.getElementById('accountMenuWrap'),
+    accountMenuBtn: document.getElementById('accountMenuBtn'),
+    accountBtnLabel: document.getElementById('accountBtnLabel'),
+    accountDropdown: document.getElementById('accountDropdown'),
+    headerLocationText: document.getElementById('headerLocationText'),
     cartCount: document.getElementById('cartCount'),
     toast: document.getElementById('toastBanner'),
     productGrid: document.getElementById('productGrid'),
@@ -69,23 +72,133 @@ async function apiFetch(path, options = {}) {
     return data;
 }
 
+let accountHoverTimer = null;
+let openedByHoverAt = 0;
+
+function setAccountMenuOpen(isOpen) {
+    els.accountMenuWrap.classList.toggle('open', isOpen);
+    els.accountDropdown.classList.toggle('hidden', !isOpen);
+    els.accountMenuBtn.setAttribute('aria-expanded', String(isOpen));
+}
+
+els.accountMenuWrap.addEventListener('mouseenter', () => {
+    clearTimeout(accountHoverTimer);
+    if (!els.accountMenuWrap.classList.contains('open')) {
+        openedByHoverAt = Date.now();
+        setAccountMenuOpen(true);
+    }
+});
+
+els.accountMenuWrap.addEventListener('mouseleave', () => {
+    accountHoverTimer = setTimeout(() => setAccountMenuOpen(false), 180);
+});
+
+els.accountMenuBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = els.accountMenuWrap.classList.contains('open');
+    if (isOpen && Date.now() - openedByHoverAt < 300) {
+        return;
+    }
+    setAccountMenuOpen(!isOpen);
+});
+
+document.addEventListener('click', (e) => {
+    if (!els.accountMenuWrap.contains(e.target)) {
+        setAccountMenuOpen(false);
+    }
+});
+
+document.getElementById('brandHomeBtn').onclick = () => switchTab('catalog');
+document.getElementById('headerLocationBtn').onclick = () => switchTab('addresses');
+
+function renderHeaderLocation() {
+    if (state.token && state.addresses.length) {
+        const preferred = state.addresses.find(a => a.isDefault) || state.addresses[0];
+        els.headerLocationText.textContent = `${preferred.postalCode} ${preferred.city}`;
+    } else {
+        els.headerLocationText.textContent = 'Select delivery location';
+    }
+}
+
 function renderAuthArea() {
-    if (state.user && state.token) {
-        els.authArea.innerHTML = `
-            <span class="chip">${esc(state.user.name)} (${esc(state.user.role)})</span>
-            <button class="btn btn-secondary btn-sm" id="logoutBtn">Logout</button>
+    const isLoggedIn = Boolean(state.user && state.token);
+    const activeTab = document.querySelector('.tab-panel:not(.hidden)')?.id?.replace('tab-', '') || 'catalog';
+
+    if (isLoggedIn) {
+        const firstName = state.user.name.trim().split(/\s+/)[0] || state.user.name;
+        els.accountBtnLabel.textContent = firstName;
+        els.accountDropdown.innerHTML = `
+            <div class="account-dropdown-head">
+                <div class="account-dropdown-head-row">
+                    <strong>${esc(state.user.name)}</strong>
+                    <span class="chip">${esc(state.user.role)}</span>
+                </div>
+                <span class="stock">${esc(state.user.email)}</span>
+            </div>
+            <div class="account-divider"></div>
+            <button type="button" class="account-menu-item tab-btn ${activeTab === 'addresses' ? 'active' : ''}" data-tab="addresses">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+                <span>My Addresses</span>
+            </button>
+            <button type="button" class="account-menu-item tab-btn ${activeTab === 'orders' ? 'active' : ''}" data-tab="orders">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/></svg>
+                <span>Orders &amp; Delivery</span>
+            </button>
+            ${state.user.role === 'ADMIN' ? `
+                <button type="button" class="account-menu-item tab-btn ${activeTab === 'admin' ? 'active' : ''}" data-tab="admin" id="adminTabBtn">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    <span>Admin Console</span>
+                </button>
+            ` : ''}
+            <div class="account-divider"></div>
+            <button type="button" class="account-menu-item danger" id="logoutBtn">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                <span>Logout</span>
+            </button>
         `;
         document.getElementById('logoutBtn').onclick = () => {
+            setAccountMenuOpen(false);
             clearSession();
             switchTab('catalog');
             showToast('Logged out');
         };
-        els.adminTabBtn.classList.toggle('hidden', state.user.role !== 'ADMIN');
     } else {
-        els.authArea.innerHTML = `<button class="btn btn-secondary btn-sm" id="openAuthBtn">Sign In</button>`;
-        document.getElementById('openAuthBtn').onclick = () => openAuthModal('login');
-        els.adminTabBtn.classList.add('hidden');
+        els.accountBtnLabel.textContent = 'Login';
+        els.accountDropdown.innerHTML = `
+            <div class="account-dropdown-head">
+                <div class="account-dropdown-head-row">
+                    <span>New customer?</span>
+                    <button type="button" class="inline-link-btn" id="dropdownRegisterBtn">Sign Up</button>
+                </div>
+                <button type="button" class="btn btn-primary account-signin-btn" id="dropdownLoginBtn">Sign In / Login</button>
+            </div>
+            <div class="account-divider"></div>
+            <button type="button" class="account-menu-item tab-btn ${activeTab === 'addresses' ? 'active' : ''}" data-tab="addresses">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+                <span>My Addresses</span>
+            </button>
+            <button type="button" class="account-menu-item tab-btn ${activeTab === 'orders' ? 'active' : ''}" data-tab="orders">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/></svg>
+                <span>Orders &amp; Delivery</span>
+            </button>
+        `;
+        document.getElementById('dropdownLoginBtn').onclick = () => {
+            setAccountMenuOpen(false);
+            openAuthModal('login');
+        };
+        document.getElementById('dropdownRegisterBtn').onclick = () => {
+            setAccountMenuOpen(false);
+            openAuthModal('register');
+        };
     }
+
+    els.accountDropdown.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            setAccountMenuOpen(false);
+            switchTab(btn.dataset.tab);
+        });
+    });
+    renderHeaderLocation();
 }
 
 function renderCartBadge() {
@@ -101,12 +214,13 @@ function switchTab(tabName) {
     document.querySelectorAll('.tab-panel').forEach(panel => {
         panel.classList.toggle('hidden', panel.id !== `tab-${tabName}`);
     });
+    setAccountMenuOpen(false);
     if (tabName === 'orders') loadOrders();
     if (tabName === 'addresses') loadAddressesTab();
     if (tabName === 'admin') loadAdminDeliveries();
 }
 
-document.querySelectorAll('.tab-btn').forEach(btn => {
+document.querySelectorAll('header .tab-btn').forEach(btn => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
 });
 
@@ -564,6 +678,7 @@ async function fetchMyAddresses() {
     if (!state.token) {
         state.addresses = [];
         state.selectedCheckoutAddressId = null;
+        renderHeaderLocation();
         return [];
     }
     try {
@@ -575,6 +690,7 @@ async function fetchMyAddresses() {
     } catch {
         state.addresses = [];
     }
+    renderHeaderLocation();
     return state.addresses;
 }
 
@@ -1056,10 +1172,141 @@ window.cancelOrder = async (orderId) => {
     }
 };
 
-// AI Assistant Drawer
+// Movable WhatsApp-Style AI Chatbot Widget
+const chatLauncherBtn = document.getElementById('chatLauncherBtn');
 const assistantDrawer = document.getElementById('assistantDrawer');
-document.getElementById('openAssistantBtn').onclick = () => assistantDrawer.classList.remove('hidden');
+
+function clampValue(val, min, max) {
+    return Math.min(Math.max(val, min), Math.max(min, max));
+}
+
+function positionAssistantNearLauncher() {
+    if (assistantDrawer.classList.contains('hidden')) return;
+    const launcherRect = chatLauncherBtn.getBoundingClientRect();
+    const popupW = Math.min(370, window.innerWidth - 24);
+    const popupH = Math.min(500, window.innerHeight - 24);
+    const margin = 12;
+
+    const alignRightLeft = launcherRect.right - popupW;
+    const left = clampValue(
+        alignRightLeft >= margin ? alignRightLeft : launcherRect.left,
+        margin,
+        window.innerWidth - popupW - margin
+    );
+
+    const spaceAbove = launcherRect.top - margin;
+    const spaceBelow = window.innerHeight - launcherRect.bottom - margin;
+    const top = spaceAbove >= popupH || spaceAbove >= spaceBelow
+        ? clampValue(launcherRect.top - popupH - 10, margin, window.innerHeight - popupH - margin)
+        : clampValue(launcherRect.bottom + 10, margin, window.innerHeight - popupH - margin);
+
+    assistantDrawer.style.left = `${Math.round(left)}px`;
+    assistantDrawer.style.top = `${Math.round(top)}px`;
+    assistantDrawer.style.right = 'auto';
+    assistantDrawer.style.bottom = 'auto';
+}
+
+function applyLauncherPosition(left, top) {
+    const rect = chatLauncherBtn.getBoundingClientRect();
+    const width = rect.width || 58;
+    const height = rect.height || 58;
+    const clampedLeft = clampValue(left, 10, window.innerWidth - width - 10);
+    const clampedTop = clampValue(top, 10, window.innerHeight - height - 10);
+    chatLauncherBtn.style.left = `${Math.round(clampedLeft)}px`;
+    chatLauncherBtn.style.top = `${Math.round(clampedTop)}px`;
+    chatLauncherBtn.style.right = 'auto';
+    chatLauncherBtn.style.bottom = 'auto';
+    positionAssistantNearLauncher();
+    return { left: clampedLeft, top: clampedTop };
+}
+
+function restoreSavedLauncherPosition() {
+    try {
+        const raw = localStorage.getItem('shopmesh_bot_pos');
+        if (!raw) return;
+        const pos = JSON.parse(raw);
+        if (typeof pos?.left === 'number' && typeof pos?.top === 'number') {
+            applyLauncherPosition(pos.left, pos.top);
+        }
+    } catch {
+        localStorage.removeItem('shopmesh_bot_pos');
+    }
+}
+
+function toggleAssistantChat() {
+    const willOpen = assistantDrawer.classList.contains('hidden');
+    assistantDrawer.classList.toggle('hidden', !willOpen);
+    if (willOpen) {
+        positionAssistantNearLauncher();
+        document.getElementById('assistantInput').focus();
+    }
+}
+
+let dragState = null;
+
+chatLauncherBtn.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    const rect = chatLauncherBtn.getBoundingClientRect();
+    dragState = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        originLeft: rect.left,
+        originTop: rect.top,
+        moved: false
+    };
+    chatLauncherBtn.setPointerCapture(e.pointerId);
+});
+
+chatLauncherBtn.addEventListener('pointermove', (e) => {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+    if (!dragState.moved && Math.hypot(dx, dy) > 6) {
+        dragState.moved = true;
+        chatLauncherBtn.classList.add('dragging');
+    }
+    if (dragState.moved) {
+        applyLauncherPosition(dragState.originLeft + dx, dragState.originTop + dy);
+    }
+});
+
+function finishLauncherPointer(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    if (chatLauncherBtn.hasPointerCapture(e.pointerId)) {
+        chatLauncherBtn.releasePointerCapture(e.pointerId);
+    }
+    chatLauncherBtn.classList.remove('dragging');
+    const wasMoved = dragState.moved;
+    dragState = null;
+
+    if (wasMoved) {
+        const rect = chatLauncherBtn.getBoundingClientRect();
+        localStorage.setItem('shopmesh_bot_pos', JSON.stringify({ left: rect.left, top: rect.top }));
+    } else {
+        toggleAssistantChat();
+    }
+}
+
+chatLauncherBtn.addEventListener('pointerup', finishLauncherPointer);
+chatLauncherBtn.addEventListener('pointercancel', finishLauncherPointer);
+chatLauncherBtn.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        toggleAssistantChat();
+    }
+});
+
+window.addEventListener('resize', () => {
+    if (chatLauncherBtn.style.left && chatLauncherBtn.style.top) {
+        applyLauncherPosition(parseFloat(chatLauncherBtn.style.left), parseFloat(chatLauncherBtn.style.top));
+    } else {
+        positionAssistantNearLauncher();
+    }
+});
+
 document.getElementById('closeAssistantBtn').onclick = () => assistantDrawer.classList.add('hidden');
+restoreSavedLauncherPosition();
 
 document.getElementById('assistantForm').onsubmit = async (e) => {
     e.preventDefault();
