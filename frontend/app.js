@@ -27,7 +27,6 @@ const els = {
     accountMenuBtn: document.getElementById('accountMenuBtn'),
     accountBtnLabel: document.getElementById('accountBtnLabel'),
     accountDropdown: document.getElementById('accountDropdown'),
-    headerLocationText: document.getElementById('headerLocationText'),
     cartCount: document.getElementById('cartCount'),
     toast: document.getElementById('toastBanner'),
     productGrid: document.getElementById('productGrid'),
@@ -109,16 +108,6 @@ document.addEventListener('click', (e) => {
 });
 
 document.getElementById('brandHomeBtn').onclick = () => switchTab('catalog');
-document.getElementById('headerLocationBtn').onclick = () => switchTab('addresses');
-
-function renderHeaderLocation() {
-    if (state.token && state.addresses.length) {
-        const preferred = state.addresses.find(a => a.isDefault) || state.addresses[0];
-        els.headerLocationText.textContent = `${preferred.postalCode} ${preferred.city}`;
-    } else {
-        els.headerLocationText.textContent = 'Select delivery location';
-    }
-}
 
 function renderAuthArea() {
     const isLoggedIn = Boolean(state.user && state.token);
@@ -198,7 +187,6 @@ function renderAuthArea() {
             switchTab(btn.dataset.tab);
         });
     });
-    renderHeaderLocation();
 }
 
 function renderCartBadge() {
@@ -678,7 +666,6 @@ async function fetchMyAddresses() {
     if (!state.token) {
         state.addresses = [];
         state.selectedCheckoutAddressId = null;
-        renderHeaderLocation();
         return [];
     }
     try {
@@ -690,7 +677,6 @@ async function fetchMyAddresses() {
     } catch {
         state.addresses = [];
     }
-    renderHeaderLocation();
     return state.addresses;
 }
 
