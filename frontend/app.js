@@ -150,8 +150,21 @@ window.addToCart = (productId) => {
     const existing = state.cart.find(c => c.productId === productId);
     if (existing) {
         existing.quantity += 1;
+        existing.name = product.name;
+        existing.category = product.category;
+        existing.description = product.description;
+        existing.imageUrl = product.imageUrl;
+        existing.price = Number(product.price);
     } else {
-        state.cart.push({ productId, name: product.name, price: Number(product.price), quantity: 1 });
+        state.cart.push({
+            productId,
+            name: product.name,
+            category: product.category,
+            description: product.description,
+            imageUrl: product.imageUrl,
+            price: Number(product.price),
+            quantity: 1
+        });
     }
     renderCartBadge();
     showToast(`Added ${product.name} to cart`);
@@ -381,36 +394,84 @@ async function validateStoredSession() {
     }
 }
 
-// Cart modal
+// Cart drawer
 const cartModal = document.getElementById('cartModal');
 document.getElementById('openCartBtn').onclick = () => {
     renderCartModal();
     cartModal.classList.remove('hidden');
 };
 document.getElementById('closeCartModalBtn').onclick = () => cartModal.classList.add('hidden');
+cartModal.addEventListener('click', (e) => {
+    if (e.target === cartModal) cartModal.classList.add('hidden');
+});
 
 function renderCartModal() {
     const container = document.getElementById('cartItems');
+    const summaryEl = document.getElementById('cartItemSummary');
+    const placeOrderBtn = document.getElementById('placeOrderBtn');
+    const totalCount = state.cart.reduce((sum, item) => sum + item.quantity, 0);
+    if (summaryEl) {
+        summaryEl.textContent = `${totalCount} ${totalCount === 1 ? 'item' : 'items'}`;
+    }
     if (!state.cart.length) {
-        container.innerHTML = '<p class="stock">Your cart is empty.</p>';
+        container.innerHTML = '<div class="cart-empty">Your cart is empty. Add products from the catalog to get started.</div>';
         document.getElementById('cartTotal').textContent = '₹0.00';
+        placeOrderBtn.disabled = true;
         return;
     }
+    placeOrderBtn.disabled = false;
     let total = 0;
     container.innerHTML = state.cart.map((item, idx) => {
-        total += item.price * item.quantity;
+        const product = state.products.find(p => p.id === item.productId) || {};
+        const name = item.name || product.name || 'Product';
+        const category = item.category || product.category || '';
+        const description = item.description || product.description || '';
+        const imageUrl = item.imageUrl || product.imageUrl || 'https://via.placeholder.com/160x160?text=ShopMesh';
+        const unitPrice = Number(item.price ?? product.price ?? 0);
+        const lineTotal = unitPrice * item.quantity;
+        total += lineTotal;
         return `
-            <div class="order-top">
-                <span>${item.name} × ${item.quantity}</span>
-                <div>
-                    <span>₹${(item.price * item.quantity).toFixed(2)}</span>
-                    <button class="btn btn-ghost btn-sm" onclick="removeCartItem(${idx})">Remove</button>
+            <article class="cart-item-card">
+                <img class="cart-item-img" src="${esc(imageUrl)}" alt="${esc(name)}" />
+                <div class="cart-item-info">
+                    <div class="cart-item-title-row">
+                        <h4 class="cart-item-title">${esc(name)}</h4>
+                        ${category ? `<span class="chip">${esc(category)}</span>` : ''}
+                    </div>
+                    ${description ? `<p class="cart-item-desc">${esc(description)}</p>` : ''}
+                    <div class="cart-item-bottom">
+                        <div class="cart-item-pricing">
+                            <span class="cart-unit-price">₹${unitPrice.toFixed(2)} each</span>
+                            <strong class="cart-line-price">₹${lineTotal.toFixed(2)}</strong>
+                        </div>
+                        <div class="cart-item-actions">
+                            <div class="cart-qty">
+                                <button type="button" class="btn btn-ghost cart-qty-btn" aria-label="Decrease quantity" onclick="updateCartQty(${idx}, -1)">-</button>
+                                <span>${Number(item.quantity)}</span>
+                                <button type="button" class="btn btn-ghost cart-qty-btn" aria-label="Increase quantity" onclick="updateCartQty(${idx}, 1)">+</button>
+                            </div>
+                            <button type="button" class="btn btn-ghost btn-sm cart-remove-btn" onclick="removeCartItem(${idx})">Remove</button>
+                        </div>
+                    </div>
                 </div>
-            </div>
+            </article>
         `;
     }).join('');
     document.getElementById('cartTotal').textContent = `₹${total.toFixed(2)}`;
 }
+
+window.updateCartQty = (idx, delta) => {
+    const item = state.cart[idx];
+    if (!item) return;
+    const nextQty = item.quantity + delta;
+    if (nextQty <= 0) {
+        state.cart.splice(idx, 1);
+    } else {
+        item.quantity = nextQty;
+    }
+    renderCartBadge();
+    renderCartModal();
+};
 
 window.removeCartItem = (idx) => {
     state.cart.splice(idx, 1);
