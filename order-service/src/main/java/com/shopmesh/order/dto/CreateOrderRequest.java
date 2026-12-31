@@ -15,8 +15,27 @@ public record CreateOrderRequest(
         @Size(max = 500, message = "Shipping address must be at most 500 characters")
         String shippingAddress,
 
-        Boolean simulatePaymentFailure
+        Boolean simulatePaymentFailure,
+
+        @Size(max = 32, message = "Payment method must be at most 32 characters")
+        String paymentMethod,
+
+        @Size(max = 100, message = "UPI ID must be at most 100 characters")
+        String upiId,
+
+        @Size(max = 64, message = "UTR reference must be at most 64 characters")
+        String utrReference,
+
+        @Size(max = 64, message = "Payment transaction reference must be at most 64 characters")
+        String paymentTransactionRef
 ) {
+    public CreateOrderRequest(
+            List<OrderItemRequest> items,
+            String shippingAddress,
+            Boolean simulatePaymentFailure) {
+        this(items, shippingAddress, simulatePaymentFailure, null, null, null, null);
+    }
+
     public boolean shouldSimulatePaymentFailure() {
         return Boolean.TRUE.equals(simulatePaymentFailure);
     }

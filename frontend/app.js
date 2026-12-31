@@ -17,6 +17,9 @@ const state = {
     selectedCheckoutAddressId: null,
     editingAddressId: null,
     cartStep: 'cart',
+    paymentMethod: 'UPI_QR',
+    upiIntent: null,
+    checkoutShippingAddress: '',
     pendingCheckout: false,
     authMode: 'login',
     products: []
@@ -397,6 +400,8 @@ function clearSession() {
     state.selectedCheckoutAddressId = null;
     state.editingAddressId = null;
     state.cartStep = 'cart';
+    state.upiIntent = null;
+    state.checkoutShippingAddress = '';
     state.pendingCheckout = false;
     localStorage.removeItem('shopmesh_token');
     localStorage.removeItem('shopmesh_user');
@@ -829,7 +834,9 @@ cartModal.addEventListener('click', (e) => {
     if (e.target === cartModal) cartModal.classList.add('hidden');
 });
 
-document.getElementById('backToCartBtn').onclick = () => openCartDrawer('cart');
+document.getElementById('backToCartBtn').onclick = () => {
+    openCartDrawer(state.cartStep === 'upi' ? 'address' : 'cart');
+};
 document.getElementById('cartSignInBtn').onclick = () => {
     state.pendingCheckout = true;
     cartModal.classList.add('hidden');
@@ -853,24 +860,45 @@ document.getElementById('openAddressesPageFromCheckoutBtn').onclick = () => {
 };
 
 async function openCartDrawer(step = 'cart') {
-    state.cartStep = (step === 'address' && state.token && state.cart.length) ? 'address' : 'cart';
+    if (!state.token || !state.cart.length) {
+        state.cartStep = 'cart';
+    } else if (step === 'upi' && state.upiIntent) {
+        state.cartStep = 'upi';
+    } else if (step === 'address' || step === 'upi') {
+        state.cartStep = 'address';
+    } else {
+        state.cartStep = 'cart';
+    }
     renderCartDrawer();
     cartModal.classList.remove('hidden');
 }
 
 function renderCartDrawer() {
-    const isAddressStep = state.cartStep === 'address' && Boolean(state.token) && state.cart.length > 0;
-    document.getElementById('backToCartBtn').classList.toggle('hidden', !isAddressStep);
-    document.getElementById('cartDrawerTitle').textContent = isAddressStep ? 'Shipping Address' : 'Your Shopping Cart';
+    const canProceed = Boolean(state.token) && state.cart.length > 0;
+    const isAddressStep = state.cartStep === 'address' && canProceed;
+    const isUpiStep = state.cartStep === 'upi' && canProceed && Boolean(state.upiIntent);
+    const isItemsStep = !isAddressStep && !isUpiStep;
 
-    document.getElementById('cartItems').classList.toggle('hidden', isAddressStep);
-    document.getElementById('cartFooterItems').classList.toggle('hidden', isAddressStep);
+    document.getElementById('backToCartBtn').classList.toggle('hidden', isItemsStep);
+    document.getElementById('cartDrawerTitle').textContent = isUpiStep
+        ? 'Pay via UPI'
+        : isAddressStep
+            ? 'Shipping & Payment'
+            : 'Your Shopping Cart';
+
+    document.getElementById('cartItems').classList.toggle('hidden', !isItemsStep);
+    document.getElementById('cartFooterItems').classList.toggle('hidden', !isItemsStep);
     document.getElementById('cartStepAddress').classList.toggle('hidden', !isAddressStep);
     document.getElementById('cartFooterAddress').classList.toggle('hidden', !isAddressStep);
+    document.getElementById('cartStepUpi').classList.toggle('hidden', !isUpiStep);
+    document.getElementById('cartFooterUpi').classList.toggle('hidden', !isUpiStep);
 
     renderCartItemsList();
     if (isAddressStep) {
         renderCheckoutAddressStep();
+        renderPaymentMethodSelection();
+    } else if (isUpiStep) {
+        renderUpiPaymentStep();
     }
 }
 
@@ -884,9 +912,11 @@ function renderCartItemsList() {
 
     const totalCount = state.cart.reduce((sum, item) => sum + item.quantity, 0);
     if (summaryEl) {
-        summaryEl.textContent = state.cartStep === 'address'
-            ? `Step 2 of 2 • ${totalCount} ${totalCount === 1 ? 'item' : 'items'}`
-            : `${totalCount} ${totalCount === 1 ? 'item' : 'items'}`;
+        summaryEl.textContent = state.cartStep === 'upi'
+            ? `Step 3 of 3 • ${totalCount} ${totalCount === 1 ? 'item' : 'items'}`
+            : state.cartStep === 'address'
+                ? `Step 2 of 3 • ${totalCount} ${totalCount === 1 ? 'item' : 'items'}`
+                : `${totalCount} ${totalCount === 1 ? 'item' : 'items'}`;
     }
 
     if (!state.cart.length) {
@@ -1019,62 +1049,150 @@ window.removeCartItem = (idx) => {
     renderCartDrawer();
 };
 
-document.getElementById('placeOrderBtn').onclick = async () => {
-    if (!state.token) {
-        state.pendingCheckout = true;
-        cartModal.classList.add('hidden');
-        openAuthModal('login');
-        showToast('Please sign in or register to place an order', true);
-        return;
-    }
-    if (!state.cart.length) return;
+const UPI_ID_RE = /^[A-Za-z0-9._-]{2,64}@[A-Za-z0-9]{2,32}$/;
 
+function getCartTotalAmount() {
+    return Number(state.cart.reduce((sum, item) => {
+        const product = state.products.find(p => p.id === item.productId) || {};
+        const unitPrice = Number(item.price ?? product.price ?? 0);
+        return sum + unitPrice * item.quantity;
+    }, 0).toFixed(2));
+}
+
+function renderPaymentMethodSelection() {
+    document.querySelectorAll('#paymentMethodSection [data-pm-card]').forEach(card => {
+        const method = card.dataset.pmCard;
+        const radio = card.querySelector('input[type="radio"]');
+        const selected = method === state.paymentMethod;
+        card.classList.toggle('selected', selected);
+        if (radio) radio.checked = selected;
+    });
+
+    const isUpiCollect = state.paymentMethod === 'UPI_COLLECT';
+    document.getElementById('upiIdInputWrap').classList.toggle('hidden', !isUpiCollect);
+
+    const totalFormatted = `₹${getCartTotalAmount().toFixed(2)}`;
+    const isUpi = state.paymentMethod === 'UPI_QR' || state.paymentMethod === 'UPI_COLLECT';
+    document.getElementById('directFailureWrap').classList.toggle('hidden', isUpi);
+
+    const placeBtn = document.getElementById('placeOrderBtn');
+    if (isUpi) {
+        placeBtn.textContent = `Generate UPI QR & Pay ${totalFormatted} →`;
+    } else if (state.paymentMethod === 'COD') {
+        placeBtn.textContent = `Place COD Order (${totalFormatted})`;
+    } else {
+        placeBtn.textContent = `Checkout & Pay ${totalFormatted}`;
+    }
+}
+
+document.querySelectorAll('input[name="paymentMethod"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+        state.paymentMethod = radio.value;
+        const upiInput = document.getElementById('checkoutUpiId');
+        const upiErr = document.getElementById('checkoutUpiIdError');
+        setFieldError(upiInput, upiErr, '');
+        renderPaymentMethodSelection();
+    });
+});
+
+function renderUpiPaymentStep() {
+    const intent = state.upiIntent;
+    if (!intent) return;
+    document.getElementById('upiTxnRefChip').textContent = intent.transactionRef;
+    document.getElementById('upiPayAmount').textContent = `₹${Number(intent.amount).toFixed(2)}`;
+    document.getElementById('upiMerchantVpaText').textContent = intent.merchantVpa;
+
+    const custRow = document.getElementById('upiCustomerVpaRow');
+    custRow.classList.toggle('hidden', !intent.customerUpiId);
+    if (intent.customerUpiId) {
+        document.getElementById('upiCustomerVpaText').textContent = intent.customerUpiId;
+    }
+
+    const qrContainer = document.getElementById('upiQrContainer');
+    const parsed = new DOMParser().parseFromString(intent.qrSvg, 'image/svg+xml');
+    const svgEl = parsed.documentElement;
+    if (svgEl && svgEl.nodeName.toLowerCase() === 'svg' && !svgEl.querySelector('script')) {
+        qrContainer.replaceChildren(document.importNode(svgEl, true));
+    } else {
+        qrContainer.textContent = 'QR unavailable';
+    }
+
+    document.getElementById('upiUniversalLink').href = intent.upiUri;
+    document.getElementById('upiGpayLink').href = intent.gpayUri;
+    document.getElementById('upiPhonepeLink').href = intent.phonepeUri;
+}
+
+async function copyTextWithToast(text, label) {
+    try {
+        await navigator.clipboard.writeText(text);
+        showToast(`${label} copied`);
+    } catch {
+        showToast(text);
+    }
+}
+
+document.getElementById('copyMerchantVpaBtn').onclick = () => {
+    if (state.upiIntent?.merchantVpa) {
+        copyTextWithToast(state.upiIntent.merchantVpa, 'Merchant UPI ID');
+    }
+};
+document.getElementById('copyUpiUriBtn').onclick = () => {
+    if (state.upiIntent?.upiUri) {
+        copyTextWithToast(state.upiIntent.upiUri, 'UPI payment link');
+    }
+};
+
+async function resolveSelectedOrEnteredShippingAddress() {
     const errBanner = document.getElementById('checkoutAddressError');
     errBanner.classList.add('hidden');
-    let finalShippingAddress = '';
 
     const selectedSaved = state.addresses.find(a => a.id === state.selectedCheckoutAddressId);
     if (selectedSaved && state.selectedCheckoutAddressId !== 'new') {
-        finalShippingAddress = selectedSaved.formattedAddress;
-    } else {
-        const shouldSave = document.getElementById('checkoutSaveAddressCheck').checked;
-        const addressPayload = readAndValidateAddressForm('checkoutAddr', state.addresses.length === 0);
-        if (!addressPayload) {
-            errBanner.textContent = 'Please enter a complete shipping address before Checkout & Pay.';
-            errBanner.classList.remove('hidden');
-            return;
-        }
-        if (shouldSave) {
-            try {
-                const saved = await apiFetch('/api/users/me/addresses', {
-                    method: 'POST',
-                    body: JSON.stringify(addressPayload)
-                });
-                await fetchMyAddresses();
-                state.selectedCheckoutAddressId = saved.id;
-                renderAddressesTab();
-                finalShippingAddress = saved.formattedAddress;
-            } catch (err) {
-                errBanner.textContent = err.message;
-                errBanner.classList.remove('hidden');
-                return;
-            }
-        } else {
-            finalShippingAddress = formatAddressString(addressPayload);
-        }
+        return selectedSaved.formattedAddress;
     }
 
+    const shouldSave = document.getElementById('checkoutSaveAddressCheck').checked;
+    const addressPayload = readAndValidateAddressForm('checkoutAddr', state.addresses.length === 0);
+    if (!addressPayload) {
+        errBanner.textContent = 'Please enter a complete shipping address first.';
+        errBanner.classList.remove('hidden');
+        return null;
+    }
+    if (shouldSave) {
+        const saved = await apiFetch('/api/users/me/addresses', {
+            method: 'POST',
+            body: JSON.stringify(addressPayload)
+        });
+        await fetchMyAddresses();
+        state.selectedCheckoutAddressId = saved.id;
+        renderAddressesTab();
+        return saved.formattedAddress;
+    }
+    return formatAddressString(addressPayload);
+}
+
+async function submitFinalOrder({ shippingAddress, paymentMethod, upiId = null, utrReference = null, paymentTransactionRef = null, simulatePaymentFailure = false }) {
     try {
         const order = await apiFetch('/api/orders', {
             method: 'POST',
             body: JSON.stringify({
                 items: state.cart.map(c => ({ productId: c.productId, quantity: c.quantity })),
-                shippingAddress: finalShippingAddress,
-                simulatePaymentFailure: document.getElementById('simulateFailureCheck').checked
+                shippingAddress,
+                simulatePaymentFailure,
+                paymentMethod,
+                upiId,
+                utrReference,
+                paymentTransactionRef
             })
         });
         state.cart = [];
         state.cartStep = 'cart';
+        state.upiIntent = null;
+        state.checkoutShippingAddress = '';
+        document.getElementById('upiUtrInput').value = '';
+        document.getElementById('checkoutUpiId').value = '';
+        document.getElementById('simulateFailureCheck').checked = false;
+        document.getElementById('simulateUpiFailureCheck').checked = false;
         resetAddressForm('checkoutAddr');
         renderCartBadge();
         cartModal.classList.add('hidden');
@@ -1085,6 +1203,78 @@ document.getElementById('placeOrderBtn').onclick = async () => {
         showToast(err.message, true);
         loadProducts();
     }
+}
+
+document.getElementById('placeOrderBtn').onclick = async () => {
+    if (!state.token) {
+        state.pendingCheckout = true;
+        cartModal.classList.add('hidden');
+        openAuthModal('login');
+        showToast('Please sign in or register to place an order', true);
+        return;
+    }
+    if (!state.cart.length) return;
+
+    let finalShippingAddress;
+    try {
+        finalShippingAddress = await resolveSelectedOrEnteredShippingAddress();
+    } catch (err) {
+        const errBanner = document.getElementById('checkoutAddressError');
+        errBanner.textContent = err.message;
+        errBanner.classList.remove('hidden');
+        return;
+    }
+    if (!finalShippingAddress) return;
+    state.checkoutShippingAddress = finalShippingAddress;
+
+    if (state.paymentMethod === 'UPI_QR' || state.paymentMethod === 'UPI_COLLECT') {
+        const upiInput = document.getElementById('checkoutUpiId');
+        const upiErrEl = document.getElementById('checkoutUpiIdError');
+        const customerUpiId = upiInput.value.trim();
+        setFieldError(upiInput, upiErrEl, '');
+
+        if (state.paymentMethod === 'UPI_COLLECT' && !UPI_ID_RE.test(customerUpiId)) {
+            setFieldError(upiInput, upiErrEl, 'Enter a valid UPI ID (e.g. yourname@okicici, name@ybl, mobile@paytm).');
+            return;
+        }
+        try {
+            const intent = await apiFetch('/api/payments/upi/intent', {
+                method: 'POST',
+                body: JSON.stringify({
+                    amount: getCartTotalAmount(),
+                    method: state.paymentMethod,
+                    customerUpiId: state.paymentMethod === 'UPI_COLLECT' ? customerUpiId : null,
+                    orderNote: `ShopMesh Order (${state.cart.length} items)`
+                })
+            });
+            state.upiIntent = intent;
+            document.getElementById('upiUtrInput').value = '';
+            document.getElementById('simulateUpiFailureCheck').checked = false;
+            await openCartDrawer('upi');
+        } catch (err) {
+            showToast(err.message, true);
+        }
+        return;
+    }
+
+    await submitFinalOrder({
+        shippingAddress: finalShippingAddress,
+        paymentMethod: state.paymentMethod,
+        simulatePaymentFailure: document.getElementById('simulateFailureCheck').checked
+    });
+};
+
+document.getElementById('confirmUpiOrderBtn').onclick = async () => {
+    if (!state.token || !state.cart.length || !state.upiIntent) return;
+    const utr = document.getElementById('upiUtrInput').value.trim();
+    await submitFinalOrder({
+        shippingAddress: state.checkoutShippingAddress,
+        paymentMethod: state.upiIntent.method,
+        upiId: state.upiIntent.customerUpiId,
+        utrReference: utr || null,
+        paymentTransactionRef: state.upiIntent.transactionRef,
+        simulatePaymentFailure: document.getElementById('simulateUpiFailureCheck').checked
+    });
 };
 
 // Orders & Delivery Tracking
@@ -1117,8 +1307,10 @@ async function loadOrders() {
                 </ul>
                 <div class="nav-actions">
                     <button class="btn btn-secondary btn-sm" onclick="trackDelivery(${Number(o.id)})">Track Delivery</button>
+                    <button class="btn btn-secondary btn-sm" onclick="viewPaymentReceipt(${Number(o.id)})">Payment Receipt</button>
                     ${['CREATED', 'PAID', 'CONFIRMED'].includes(o.status) ? `<button class="btn btn-danger btn-sm" onclick="cancelOrder(${Number(o.id)})">Cancel Order</button>` : ''}
                 </div>
+                <div id="payment-${Number(o.id)}"></div>
                 <div id="tracking-${Number(o.id)}"></div>
             </div>
         `).join('');
@@ -1126,6 +1318,27 @@ async function loadOrders() {
         els.ordersList.innerHTML = `<div class="card">${err.message}</div>`;
     }
 }
+
+window.viewPaymentReceipt = async (orderId) => {
+    const slot = document.getElementById(`payment-${orderId}`);
+    try {
+        const p = await apiFetch(`/api/payments/order/${orderId}`);
+        slot.innerHTML = `
+            <div class="payment-receipt-box">
+                <div class="order-top">
+                    <strong>Payment: ${esc(p.paymentMethod)}</strong>
+                    <span class="badge ${p.status === 'FAILED' ? 'badge-failed' : p.status === 'SUCCEEDED' ? 'badge-delivered' : 'badge-status'}">${esc(p.status)}</span>
+                </div>
+                <span>Amount: ₹${Number(p.amount).toFixed(2)} | Txn Ref: <code>${esc(p.transactionRef)}</code></span>
+                ${p.upiId ? `<span>Customer UPI ID: ${esc(p.upiId)}</span>` : ''}
+                ${p.utrReference ? `<span>UTR Reference: ${esc(p.utrReference)}</span>` : ''}
+                ${p.failureReason ? `<span class="field-error">${esc(p.failureReason)}</span>` : ''}
+            </div>
+        `;
+    } catch (err) {
+        slot.innerHTML = `<p class="stock">No payment record (${esc(err.message)})</p>`;
+    }
+};
 
 window.trackDelivery = async (orderId) => {
     const slot = document.getElementById(`tracking-${orderId}`);

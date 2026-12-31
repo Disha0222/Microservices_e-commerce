@@ -101,14 +101,26 @@ public class OrderService {
         PaymentResponse paymentResponse;
         try {
             paymentResponse = processPayment(new PaymentRequest(
-                    order.getId(), userId, total, request.shouldSimulatePaymentFailure()));
+                    order.getId(),
+                    userId,
+                    total,
+                    request.shouldSimulatePaymentFailure(),
+                    request.paymentMethod(),
+                    request.upiId(),
+                    request.utrReference(),
+                    request.paymentTransactionRef()));
         } catch (RuntimeException ex) {
             releaseReservedStock(reservedItems);
             persistenceService.updateStatus(order.getId(), OrderStatus.FAILED, null);
             throw ex;
         }
 
-        if (paymentResponse == null || !"SUCCEEDED".equalsIgnoreCase(paymentResponse.status())) {
+        boolean succeeded = paymentResponse != null && "SUCCEEDED".equalsIgnoreCase(paymentResponse.status());
+        boolean codPending = paymentResponse != null
+                && "COD".equalsIgnoreCase(request.paymentMethod())
+                && "PENDING".equalsIgnoreCase(paymentResponse.status());
+
+        if (!succeeded && !codPending) {
             releaseReservedStock(reservedItems);
             persistenceService.updateStatus(order.getId(), OrderStatus.FAILED, null);
             String reason = (paymentResponse != null && paymentResponse.failureReason() != null)
@@ -118,7 +130,9 @@ public class OrderService {
                     "Payment failed for order " + order.getId() + ": " + reason + ". Reserved stock has been restored.");
         }
 
-        order = persistenceService.updateStatus(order.getId(), OrderStatus.PAID, null);
+        if (succeeded) {
+            order = persistenceService.updateStatus(order.getId(), OrderStatus.PAID, null);
+        }
         DeliveryResponse delivery = createDeliverySafely(order.getId(), userId, shippingAddress);
         if (delivery != null) {
             order = persistenceService.updateStatus(order.getId(), OrderStatus.CONFIRMED, delivery.trackingNumber());

@@ -1,6 +1,7 @@
 package com.shopmesh.payment.dto;
 
 import com.shopmesh.payment.entity.Payment;
+import com.shopmesh.payment.entity.PaymentMethod;
 import com.shopmesh.payment.entity.PaymentStatus;
 
 import java.math.BigDecimal;
@@ -11,8 +12,12 @@ public record PaymentResponse(
         Long orderId,
         Long userId,
         BigDecimal amount,
+        PaymentMethod paymentMethod,
         PaymentStatus status,
         String transactionRef,
+        String upiId,
+        String upiUri,
+        String utrReference,
         String failureReason,
         Instant createdAt
 ) {
@@ -22,8 +27,12 @@ public record PaymentResponse(
                 payment.getOrderId(),
                 payment.getUserId(),
                 payment.getAmount(),
+                payment.getPaymentMethod(),
                 payment.getStatus(),
                 payment.getTransactionRef(),
+                payment.getUpiId(),
+                payment.getUpiUri(),
+                payment.getUtrReference(),
                 payment.getFailureReason(),
                 payment.getCreatedAt()
         );

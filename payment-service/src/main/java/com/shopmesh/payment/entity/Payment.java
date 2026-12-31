@@ -31,11 +31,24 @@ public class Payment {
     private BigDecimal amount;
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "payment_method", nullable = false, length = 32)
+    private PaymentMethod paymentMethod = PaymentMethod.CARD_DEMO;
+
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 32)
     private PaymentStatus status;
 
     @Column(name = "transaction_ref", nullable = false, length = 64)
     private String transactionRef;
+
+    @Column(name = "upi_id", length = 100)
+    private String upiId;
+
+    @Column(name = "upi_uri", length = 512)
+    private String upiUri;
+
+    @Column(name = "utr_reference", length = 64)
+    private String utrReference;
 
     @Column(name = "failure_reason", length = 255)
     private String failureReason;
@@ -47,11 +60,29 @@ public class Payment {
     }
 
     public Payment(Long orderId, Long userId, BigDecimal amount, PaymentStatus status, String transactionRef, String failureReason) {
+        this(orderId, userId, amount, PaymentMethod.CARD_DEMO, status, transactionRef, null, null, null, failureReason);
+    }
+
+    public Payment(
+            Long orderId,
+            Long userId,
+            BigDecimal amount,
+            PaymentMethod paymentMethod,
+            PaymentStatus status,
+            String transactionRef,
+            String upiId,
+            String upiUri,
+            String utrReference,
+            String failureReason) {
         this.orderId = orderId;
         this.userId = userId;
         this.amount = amount;
+        this.paymentMethod = paymentMethod != null ? paymentMethod : PaymentMethod.CARD_DEMO;
         this.status = status;
         this.transactionRef = transactionRef;
+        this.upiId = upiId;
+        this.upiUri = upiUri;
+        this.utrReference = utrReference;
         this.failureReason = failureReason;
     }
 
@@ -108,6 +139,38 @@ public class Payment {
 
     public void setTransactionRef(String transactionRef) {
         this.transactionRef = transactionRef;
+    }
+
+    public PaymentMethod getPaymentMethod() {
+        return paymentMethod;
+    }
+
+    public void setPaymentMethod(PaymentMethod paymentMethod) {
+        this.paymentMethod = paymentMethod;
+    }
+
+    public String getUpiId() {
+        return upiId;
+    }
+
+    public void setUpiId(String upiId) {
+        this.upiId = upiId;
+    }
+
+    public String getUpiUri() {
+        return upiUri;
+    }
+
+    public void setUpiUri(String upiUri) {
+        this.upiUri = upiUri;
+    }
+
+    public String getUtrReference() {
+        return utrReference;
+    }
+
+    public void setUtrReference(String utrReference) {
+        this.utrReference = utrReference;
     }
 
     public String getFailureReason() {

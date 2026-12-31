@@ -107,7 +107,7 @@ class OrderServiceTest {
         when(persistenceService.saveCreatedOrder(eq(7L), eq("Pune"), eq(new BigDecimal("3598.00")), any()))
                 .thenReturn(created);
         when(paymentClient.processPayment(any())).thenReturn(
-                new PaymentResponse(1L, 50L, 7L, new BigDecimal("3598.00"), "SUCCEEDED", "TXN-1", null));
+                new PaymentResponse(1L, 50L, 7L, new BigDecimal("3598.00"), "CARD_DEMO", "SUCCEEDED", "TXN-1", null, null, null, null));
         when(persistenceService.updateStatus(50L, OrderStatus.PAID, null)).thenReturn(paid);
         when(deliveryClient.createDelivery(any())).thenReturn(new DeliveryResponse(1L, 50L, "SM-50-XYZ", "CONFIRMED"));
         when(persistenceService.updateStatus(50L, OrderStatus.CONFIRMED, "SM-50-XYZ")).thenReturn(confirmed);
@@ -143,7 +143,7 @@ class OrderServiceTest {
         when(persistenceService.saveCreatedOrder(eq(7L), eq("Pune"), eq(new BigDecimal("1799.00")), any()))
                 .thenReturn(created);
         when(paymentClient.processPayment(any())).thenReturn(
-                new PaymentResponse(2L, 55L, 7L, new BigDecimal("1799.00"), "FAILED", "TXN-2", "Declined"));
+                new PaymentResponse(2L, 55L, 7L, new BigDecimal("1799.00"), "CARD_DEMO", "FAILED", "TXN-2", null, null, null, "Declined"));
 
         assertThatThrownBy(() -> orderService.createOrder(7L,
                 new CreateOrderRequest(List.of(new OrderItemRequest(1L, 1)), "Pune", true)))
@@ -163,6 +163,32 @@ class OrderServiceTest {
         assertThatThrownBy(() -> orderService.createOrder(7L,
                 new CreateOrderRequest(List.of(new OrderItemRequest(1L, 1)), "Pune", false)))
                 .isInstanceOf(DownstreamUnavailableException.class);
+    }
+
+    @Test
+    void createOrderCodPendingSkipsPaidAndConfirmsDelivery() {
+        ProductSummary shoes = new ProductSummary(1L, "Black Shoes", "Running", new BigDecimal("1799.00"), 10, "Footwear", true);
+        when(productClient.getProduct(1L)).thenReturn(shoes);
+        when(productClient.adjustStock(eq(1L), any(StockAdjustmentRequest.class))).thenReturn(shoes);
+
+        Order created = new Order(7L, OrderStatus.CREATED, new BigDecimal("1799.00"), "Pune");
+        created.setId(60L);
+        Order confirmed = new Order(7L, OrderStatus.CONFIRMED, new BigDecimal("1799.00"), "Pune");
+        confirmed.setId(60L);
+        confirmed.setTrackingNumber("SM-60-COD");
+
+        when(persistenceService.saveCreatedOrder(eq(7L), eq("Pune"), eq(new BigDecimal("1799.00")), any()))
+                .thenReturn(created);
+        when(paymentClient.processPayment(any())).thenReturn(
+                new PaymentResponse(3L, 60L, 7L, new BigDecimal("1799.00"), "COD", "PENDING", "COD-123", null, null, null, null));
+        when(deliveryClient.createDelivery(any())).thenReturn(new DeliveryResponse(3L, 60L, "SM-60-COD", "CONFIRMED"));
+        when(persistenceService.updateStatus(60L, OrderStatus.CONFIRMED, "SM-60-COD")).thenReturn(confirmed);
+
+        OrderResponse response = orderService.createOrder(7L,
+                new CreateOrderRequest(List.of(new OrderItemRequest(1L, 1)), "Pune", false, "COD", null, null, null));
+
+        assertThat(response.status()).isEqualTo(OrderStatus.CONFIRMED);
+        verify(persistenceService, never()).updateStatus(60L, OrderStatus.PAID, null);
     }
 
     @Test

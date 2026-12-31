@@ -398,6 +398,117 @@ input, select, textarea {
     padding: 0.65rem 0.8rem;
     font-size: 0.82rem;
 }
+
+.payment-method-section {
+    margin-top: 0.35rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--border);
+}
+.upi-input-wrap {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+.upi-input-wrap label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-size: 0.84rem;
+    color: var(--muted);
+}
+.upi-summary-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.85rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+.upi-meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    font-size: 0.82rem;
+}
+.upi-meta-row code {
+    color: #93c5fd;
+    background: var(--surface);
+    padding: 0.15rem 0.45rem;
+    border-radius: 6px;
+}
+.upi-qr-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 0;
+}
+.upi-qr-box {
+    background: #ffffff;
+    border-radius: 14px;
+    padding: 0.75rem;
+    width: 210px;
+    height: 210px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 24px rgba(2, 6, 23, 0.45);
+}
+.upi-qr-box svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+.upi-scan-hint {
+    margin: 0;
+    text-align: center;
+}
+.upi-app-links {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.5rem;
+}
+.upi-app-btn {
+    text-decoration: none;
+    text-align: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.upi-info-note {
+    background: rgba(59, 130, 246, 0.12);
+    border: 1px solid rgba(59, 130, 246, 0.35);
+    color: #bfdbfe;
+    border-radius: 8px;
+    padding: 0.65rem 0.8rem;
+    font-size: 0.79rem;
+    line-height: 1.42;
+}
+.stack-label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-size: 0.84rem;
+    color: var(--muted);
+}
+.payment-receipt-box {
+    margin-top: 0.65rem;
+    padding: 0.65rem 0.8rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.82rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
 .cart-items-scroll {
     flex: 1;
     overflow-y: auto;

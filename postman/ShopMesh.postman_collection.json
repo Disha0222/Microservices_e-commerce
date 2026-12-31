@@ -191,6 +191,21 @@
       "name": "3. Orders, Payments & Delivery",
       "item": [
         {
+          "name": "Generate UPI QR & Deep Link Intent",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/payments/upi/intent",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 1799.00,\n  \"method\": \"UPI_COLLECT\",\n  \"customerUpiId\": \"disha@okicici\",\n  \"orderNote\": \"ShopMesh Order\"\n}"
+            }
+          }
+        },
+        {
           "name": "Place Order (Success -> Paid -> Confirmed)",
           "event": [
             {

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ShopMesh | Microservices &amp; GenAI E-Commerce</title>
-    <link rel="stylesheet" href="styles.css?v=9" />
+    <link rel="stylesheet" href="styles.css?v=10" />
 </head>
 <body>
     <header class="topbar">
@@ -237,10 +237,10 @@
             <!-- Step 1: Cart Items -->
             <div id="cartItems" class="cart-items-scroll"></div>
 
-            <!-- Step 2: Shipping Address & Pre-Payment Review -->
+            <!-- Step 2: Shipping Address & Payment Method -->
             <div id="cartStepAddress" class="cart-items-scroll hidden">
                 <div class="address-step-banner">
-                    <span class="badge badge-status">Step 2 of 2</span>
+                    <span class="badge badge-status">Step 2 of 3</span>
                     <button type="button" id="openAddressesPageFromCheckoutBtn" class="inline-link-btn">Manage Saved Addresses</button>
                 </div>
 
@@ -251,7 +251,7 @@
                         <input type="radio" name="checkoutAddressChoice" id="checkoutUseNewRadio" value="new" />
                         <div>
                             <strong>+ Enter a different shipping address</strong>
-                            <span class="stock">Provide a new address before Checkout &amp; Pay</span>
+                            <span class="stock">Provide a new address before paying</span>
                         </div>
                     </label>
                 </div>
@@ -266,6 +266,97 @@
                         Save this address to my account for future orders
                     </label>
                 </form>
+
+                <!-- Payment Method Selector -->
+                <div id="paymentMethodSection" class="stack-form payment-method-section">
+                    <h4 class="checkout-subtitle">Choose Payment Option</h4>
+
+                    <label class="checkout-address-option selected" data-pm-card="UPI_QR">
+                        <input type="radio" name="paymentMethod" value="UPI_QR" checked />
+                        <div>
+                            <strong>UPI QR / GPay, PhonePe, Paytm</strong>
+                            <span class="stock">Scan generated QR code or open UPI app directly (no third party)</span>
+                        </div>
+                    </label>
+
+                    <label class="checkout-address-option" data-pm-card="UPI_COLLECT">
+                        <input type="radio" name="paymentMethod" value="UPI_COLLECT" />
+                        <div>
+                            <strong>Pay via UPI ID (VPA)</strong>
+                            <span class="stock">Enter your UPI ID (e.g. name@okicici) + generate UPI QR / app link</span>
+                        </div>
+                    </label>
+
+                    <div id="upiIdInputWrap" class="upi-input-wrap hidden">
+                        <label>Your UPI ID (VPA) *
+                            <input id="checkoutUpiId" type="text" maxlength="100" placeholder="e.g. yourname@okicici or 9876543210@ybl" />
+                            <span id="checkoutUpiIdError" class="field-error hidden"></span>
+                        </label>
+                        <span class="field-hint">Note: Direct push-collect notifications into GPay/PhonePe require a third-party gateway (Razorpay/Cashfree), so after validating your UPI ID we also provide a live UPI QR &amp; app link.</span>
+                    </div>
+
+                    <label class="checkout-address-option" data-pm-card="CARD_DEMO">
+                        <input type="radio" name="paymentMethod" value="CARD_DEMO" />
+                        <div>
+                            <strong>Debit / Credit Card (Demo)</strong>
+                            <span class="stock">Instant simulated card payment</span>
+                        </div>
+                    </label>
+
+                    <label class="checkout-address-option" data-pm-card="COD">
+                        <input type="radio" name="paymentMethod" value="COD" />
+                        <div>
+                            <strong>Cash on Delivery (COD)</strong>
+                            <span class="stock">Confirm order now and pay upon delivery</span>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Step 3: UPI QR & GPay/PhonePe Intent Screen -->
+            <div id="cartStepUpi" class="cart-items-scroll hidden">
+                <div class="address-step-banner">
+                    <span class="badge badge-ai">Step 3 of 3 &bull; UPI Payment</span>
+                    <span id="upiTxnRefChip" class="chip"></span>
+                </div>
+
+                <div class="upi-summary-card">
+                    <div class="total-row">
+                        <span class="stock">Payable Amount</span>
+                        <strong class="price" id="upiPayAmount">₹0.00</strong>
+                    </div>
+                    <div class="upi-meta-row">
+                        <span class="stock">Payee Merchant VPA:</span>
+                        <div>
+                            <code id="upiMerchantVpaText"></code>
+                            <button type="button" id="copyMerchantVpaBtn" class="inline-link-btn">Copy</button>
+                        </div>
+                    </div>
+                    <div id="upiCustomerVpaRow" class="upi-meta-row hidden">
+                        <span class="stock">Your Entered UPI ID:</span>
+                        <strong id="upiCustomerVpaText"></strong>
+                    </div>
+                </div>
+
+                <div class="upi-qr-wrapper">
+                    <div id="upiQrContainer" class="upi-qr-box"></div>
+                    <p class="stock upi-scan-hint">Scan with Google Pay, PhonePe, Paytm, or BHIM</p>
+                </div>
+
+                <div class="upi-app-links">
+                    <a id="upiGpayLink" class="btn btn-secondary btn-sm upi-app-btn" href="#">Google Pay</a>
+                    <a id="upiPhonepeLink" class="btn btn-secondary btn-sm upi-app-btn" href="#">PhonePe</a>
+                    <a id="upiUniversalLink" class="btn btn-primary btn-sm upi-app-btn" href="#">Open UPI App</a>
+                    <button type="button" id="copyUpiUriBtn" class="btn btn-secondary btn-sm">Copy UPI Link</button>
+                </div>
+
+                <div class="upi-info-note">
+                    On mobile, tapping <strong>Open UPI App</strong> launches GPay/PhonePe with the amount pre-filled. On desktop, scan the QR code above and confirm below (no third-party gateway webhook needed).
+                </div>
+
+                <label class="stack-label">UTR / UPI Reference No. (Optional)
+                    <input id="upiUtrInput" type="text" maxlength="64" placeholder="e.g. 436512345678 (12-digit UTR after paying)" />
+                </label>
             </div>
 
             <!-- Footer for Step 1 -->
@@ -283,7 +374,7 @@
 
             <!-- Footer for Step 2 -->
             <div id="cartFooterAddress" class="cart-footer hidden">
-                <label class="checkbox-row">
+                <label id="directFailureWrap" class="checkbox-row hidden">
                     <input id="simulateFailureCheck" type="checkbox" />
                     Simulate payment failure (tests stock release compensation)
                 </label>
@@ -291,7 +382,16 @@
                     <span>Payable Total:</span>
                     <strong id="cartAddressTotal">₹0.00</strong>
                 </div>
-                <button type="button" id="placeOrderBtn" class="btn btn-primary">Checkout &amp; Pay</button>
+                <button type="button" id="placeOrderBtn" class="btn btn-primary">Generate UPI QR &amp; Pay &rarr;</button>
+            </div>
+
+            <!-- Footer for Step 3 (UPI Confirm) -->
+            <div id="cartFooterUpi" class="cart-footer hidden">
+                <label class="checkbox-row">
+                    <input id="simulateUpiFailureCheck" type="checkbox" />
+                    Simulate UPI failure (tests stock release compensation)
+                </label>
+                <button type="button" id="confirmUpiOrderBtn" class="btn btn-primary">I Have Paid &mdash; Confirm &amp; Place Order</button>
             </div>
         </aside>
     </div>
@@ -346,6 +446,6 @@
         </form>
     </aside>
 
-    <script src="app.js?v=9"></script>
+    <script src="app.js?v=10"></script>
 </body>
 </html>
