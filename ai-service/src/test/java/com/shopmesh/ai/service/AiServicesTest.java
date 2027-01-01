@@ -157,6 +157,22 @@ class AiServicesTest {
         assertThat(allShoesAnswer.sources()).doesNotContain("FitTrack AMOLED Smart Watch");
         assertThat(allShoesAnswer.answer()).contains("Black Velocity Running Shoes", "CloudStride Trail Sneakers", "AeroFlex Marathon Shoes");
 
+        AssistantResponse greeting = ragService.answerQuestion(new AssistantRequest("hello"));
+        assertThat(greeting.answer()).contains("ShopMesh");
+        assertThat(greeting.products()).isEmpty();
+
+        AssistantResponse typoShoes = ragService.answerQuestion(new AssistantRequest("do you have shooes?"));
+        assertThat(typoShoes.matchedProductIds()).containsExactlyInAnyOrder(1L, 2L, 11L);
+        assertThat(typoShoes.products()).hasSize(3);
+
+        AssistantResponse missingProduct = ragService.answerQuestion(new AssistantRequest("do you have cameras?"));
+        assertThat(missingProduct.answer()).contains("Footwear", "Electronics");
+
+        AssistantResponse cheapest = ragService.answerQuestion(new AssistantRequest("cheapest product"));
+        assertThat(cheapest.products()).hasSize(4);
+        assertThat(cheapest.products().get(0).id()).isEqualTo(1L);
+        assertThat(cheapest.answer()).doesNotContain("Context:");
+
         AssistantResponse offTopicAnswer = ragService.answerQuestion(
                 new AssistantRequest("What is the capital of France?"));
         assertThat(offTopicAnswer.answer()).isEqualTo(RagAssistantService.UNKNOWN_ANSWER);

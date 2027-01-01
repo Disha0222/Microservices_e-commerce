@@ -107,28 +107,30 @@ public class FallbackDemoAiProvider {
         }
 
         String detectedCategory = queryMatcher.detectCategory(questionSection.toLowerCase(Locale.ROOT));
+        String[] blocks = contextSection.split("---");
+        List<String> formattedItems = new ArrayList<>();
         List<String> qTokens = new ArrayList<>();
         for (String token : questionSection.toLowerCase(Locale.ROOT).split("[^a-z0-9]+")) {
             if (token.length() >= 3 && !RAG_STOP_WORDS.contains(token)) {
                 qTokens.add(token);
             }
         }
-        if (qTokens.isEmpty() && detectedCategory == null) {
-            return "I don't know based on our current product catalog.";
-        }
 
-        String[] blocks = contextSection.split("---");
-        List<String> formattedItems = new ArrayList<>();
         for (String block : blocks) {
             String trimmed = block.trim();
             if (trimmed.isEmpty()) {
                 continue;
             }
             String lowerBlock = trimmed.toLowerCase(Locale.ROOT);
+            if (!lowerBlock.contains("product id:") && !lowerBlock.contains("name:")) {
+                continue;
+            }
             boolean categoryHit = detectedCategory != null
                     && lowerBlock.contains(("category: " + detectedCategory).toLowerCase(Locale.ROOT));
-            long hits = qTokens.stream().filter(lowerBlock::contains).count();
-            if (categoryHit || hits > 0) {
+            long hits = qTokens.stream().filter(t -> queryMatcher.textContainsOrFuzzy(lowerBlock, t)).count();
+            boolean priceOrBrowse = questionSection.toLowerCase(Locale.ROOT)
+                    .matches(".*\\b(under|below|above|over|cheap|cheaper|cheapest|budget|affordable|lowest|highest|expensive|all product|whole catalog|full catalog|all items)\\b.*");
+            if (categoryHit || hits > 0 || priceOrBrowse) {
                 formattedItems.add(formatCatalogBlock(trimmed));
             }
         }

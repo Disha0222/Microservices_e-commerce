@@ -4,14 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ShopMesh | Microservices &amp; GenAI E-Commerce</title>
-    <link rel="icon" type="image/png" href="logo.png?v=13" />
-    <link rel="apple-touch-icon" href="logo.png?v=13" />
-    <link rel="stylesheet" href="styles.css?v=13" />
+    <link rel="icon" type="image/png" href="logo.png?v=14" />
+    <link rel="apple-touch-icon" href="logo.png?v=14" />
+    <link rel="stylesheet" href="styles.css?v=14" />
 </head>
 <body>
     <header class="topbar">
         <button type="button" class="brand brand-btn" id="brandHomeBtn" title="Go to Catalog">
-            <img src="logo.png?v=13" alt="ShopMesh logo" class="brand-logo" width="42" height="42" />
+            <img src="logo.png?v=14" alt="ShopMesh logo" class="brand-logo" width="42" height="42" />
             <div>
                 <h1>ShopMesh</h1>
                 <p>Microservices E-Commerce + Spring AI</p>
@@ -19,6 +19,7 @@
         </button>
         <div class="nav-actions">
             <button class="btn btn-ghost tab-btn active" data-tab="catalog">Catalog</button>
+            <button class="btn btn-ghost tab-btn" data-tab="addresses" id="addressesTabBtn">Addresses</button>
 
             <!-- Flipkart-style Login & Account Dropdown -->
             <div class="account-menu-wrap" id="accountMenuWrap">
@@ -420,10 +421,10 @@
             <button type="button" class="btn close-btn whatsapp-close-btn" id="closeAssistantBtn" aria-label="Close AI chatbot">&times;</button>
         </div>
         <div id="assistantMessages" class="assistant-messages whatsapp-bg">
-            <div class="msg msg-bot">Hi! Ask me anything about our products, prices, or stock. Off-topic questions are safely refused.</div>
+            <div class="msg msg-bot">Hi! Say hello or ask me anything about our products, prices, stock, addresses, UPI/COD payment, or orders!</div>
         </div>
         <form id="assistantForm" class="assistant-input whatsapp-input-bar">
-            <input id="assistantInput" type="text" placeholder="Type a product question..." required />
+            <input id="assistantInput" type="text" placeholder="Ask anything (e.g. hello, shoes, under 2000, UPI)..." required />
             <button type="submit" class="whatsapp-send-btn" aria-label="Send message">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
                     <path d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.99.99 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/>
@@ -432,6 +433,6 @@
         </form>
     </aside>
 
-    <script src="app.js?v=13"></script>
+    <script src="app.js?v=14"></script>
 </body>
 </html>
