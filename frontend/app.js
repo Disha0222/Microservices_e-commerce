@@ -22,7 +22,8 @@ const state = {
     checkoutShippingAddress: '',
     pendingCheckout: false,
     authMode: 'login',
-    products: []
+    products: [],
+    productCache: {}
 };
 
 const els = {
@@ -215,6 +216,14 @@ document.querySelectorAll('header .tab-btn').forEach(btn => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
 });
 
+function cacheProducts(list = []) {
+    list.forEach(p => {
+        if (p && p.id != null) {
+            state.productCache[p.id] = p;
+        }
+    });
+}
+
 async function loadProducts(params = {}) {
     const qs = new URLSearchParams();
     if (params.q) qs.set('q', params.q);
@@ -225,6 +234,7 @@ async function loadProducts(params = {}) {
     try {
         const data = await apiFetch(`/api/products?${qs.toString()}`, { skipAuth: true });
         state.products = data.items || [];
+        cacheProducts(state.products);
         renderProducts(state.products);
     } catch (err) {
         els.productGrid.innerHTML = `<div class="card">Unable to load products from ${esc(state.apiBase)}: ${esc(err.message)}</div>`;
@@ -256,7 +266,7 @@ function renderProducts(products) {
 }
 
 window.addToCart = (productId) => {
-    const product = state.products.find(p => p.id === productId);
+    const product = state.products.find(p => p.id === productId) || state.productCache[productId];
     if (!product) return;
     const existing = state.cart.find(c => c.productId === productId);
     if (existing) {
@@ -291,6 +301,7 @@ document.getElementById('aiSearchForm').onsubmit = async (e) => {
             body: JSON.stringify({ query })
         });
         state.products = res.products || [];
+        cacheProducts(state.products);
         renderProducts(state.products);
         const f = res.appliedFilters || {};
         els.aiFilterChips.innerHTML = [
@@ -1520,8 +1531,24 @@ document.getElementById('assistantForm').onsubmit = async (e) => {
             method: 'POST',
             body: JSON.stringify({ question })
         });
-        const sources = (res.sources || []).length ? `<br><small>Sources: ${esc(res.sources.join(', '))}</small>` : '';
-        log.innerHTML += `<div class="msg msg-bot">${esc(res.answer)}${sources}</div>`;
+        const items = Array.isArray(res.products) ? res.products : [];
+        cacheProducts(items);
+        const cardsHtml = items.length ? `
+            <div class="bot-product-list">
+                ${items.map(p => `
+                    <div class="bot-product-card">
+                        <img class="bot-product-img" src="${esc(p.imageUrl || 'logo.png')}" alt="${esc(p.name)}" />
+                        <div class="bot-product-info">
+                            <span class="bot-product-name">${esc(p.name)}</span>
+                            <span class="bot-product-meta">₹${Number(p.price).toFixed(2)} <span class="bot-product-stock">&bull; ${p.stock > 0 ? `${p.stock} left` : 'Out of stock'}</span></span>
+                        </div>
+                        <button type="button" class="btn btn-primary btn-sm" ${p.stock <= 0 ? 'disabled' : ''} onclick="addToCart(${Number(p.id)})">Add</button>
+                    </div>
+                `).join('')}
+            </div>
+        ` : '';
+        const sources = (res.sources || []).length ? `<br><small class="stock">Sources: ${esc(res.sources.join(', '))}</small>` : '';
+        log.innerHTML += `<div class="msg msg-bot"><div class="bot-answer-text">${esc(res.answer)}</div>${cardsHtml}${sources}</div>`;
         log.scrollTop = log.scrollHeight;
     } catch (err) {
         log.innerHTML += `<div class="msg msg-bot">${esc(err.message)}</div>`;
@@ -1569,6 +1596,7 @@ document.getElementById('createProductForm').onsubmit = async (e) => {
         showToast('Product saved!');
         e.target.reset();
         loadProducts();
+        apiFetch('/api/ai/admin/reindex', { method: 'POST' }).catch(() => {});
     } catch (err) {
         showToast(err.message, true);
     }

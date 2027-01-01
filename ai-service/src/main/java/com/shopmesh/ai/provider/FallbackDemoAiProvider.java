@@ -1,40 +1,39 @@
 package com.shopmesh.ai.provider;
 
+import com.shopmesh.ai.dto.AiDtos.SearchFilterDto;
+import com.shopmesh.ai.service.CatalogQueryMatcher;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
 
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 @Component
 public class FallbackDemoAiProvider {
 
-    private static final Set<String> SEARCH_STOP_WORDS = Set.of(
-            "find", "show", "me", "looking", "for", "with", "under", "below", "less", "than",
-            "above", "over", "more", "between", "and", "or", "the", "a", "an", "in", "price",
-            "rs", "inr", "usd", "best", "good", "cheap", "budget", "buy", "want", "need", "around"
-    );
-
     private static final Set<String> RAG_STOP_WORDS = Set.of(
             "what", "which", "where", "when", "who", "how", "is", "are", "the", "a", "an", "do",
             "you", "have", "any", "for", "in", "on", "of", "to", "with", "me", "tell", "about",
-            "can", "price", "cost", "much", "does", "there", "please", "recommend", "suggest"
+            "can", "price", "cost", "much", "does", "there", "please", "recommend", "suggest",
+            "want", "need", "show", "give", "list", "find"
     );
 
-    private static final Pattern UNDER_PRICE = Pattern.compile("(?:under|below|less than|upto|up to|max)\\s+(\\d+(?:\\.\\d+)?)");
-    private static final Pattern ABOVE_PRICE = Pattern.compile("(?:above|over|more than|min|at least)\\s+(\\d+(?:\\.\\d+)?)");
-
     private final ObjectMapper objectMapper;
+    private final CatalogQueryMatcher queryMatcher;
 
     public FallbackDemoAiProvider(ObjectMapper objectMapper) {
+        this(objectMapper, new CatalogQueryMatcher());
+    }
+
+    @Autowired
+    public FallbackDemoAiProvider(ObjectMapper objectMapper, CatalogQueryMatcher queryMatcher) {
         this.objectMapper = objectMapper;
+        this.queryMatcher = queryMatcher;
     }
 
     public String generate(String systemPrompt, String userPrompt) {
@@ -85,46 +84,13 @@ public class FallbackDemoAiProvider {
         if (query.isBlank()) {
             query = userPrompt == null ? "" : userPrompt;
         }
-        String lower = query.toLowerCase(Locale.ROOT);
-
-        String category = null;
-        if (lower.contains("shoe") || lower.contains("sneaker") || lower.contains("footwear") || lower.contains("running")) {
-            category = "Footwear";
-        } else if (lower.contains("headphone") || lower.contains("keyboard") || lower.contains("watch") || lower.contains("electronic")) {
-            category = "Electronics";
-        } else if (lower.contains("backpack") || lower.contains("bottle") || lower.contains("flask") || lower.contains("accessory")) {
-            category = "Accessories";
-        } else if (lower.contains("jacket") || lower.contains("shirt") || lower.contains("tee") || lower.contains("apparel")) {
-            category = "Apparel";
-        } else if (lower.contains("stand") || lower.contains("desk") || lower.contains("office")) {
-            category = "Home Office";
-        }
-
-        BigDecimal maxPrice = null;
-        Matcher underMatcher = UNDER_PRICE.matcher(lower);
-        if (underMatcher.find()) {
-            maxPrice = new BigDecimal(underMatcher.group(1));
-        }
-
-        BigDecimal minPrice = null;
-        Matcher aboveMatcher = ABOVE_PRICE.matcher(lower);
-        if (aboveMatcher.find()) {
-            minPrice = new BigDecimal(aboveMatcher.group(1));
-        }
-
-        List<String> keywords = new ArrayList<>();
-        String cleaned = lower.replaceAll("(?:under|below|less than|upto|up to|max|above|over|more than|min|at least)\\s+\\d+(?:\\.\\d+)?", " ");
-        for (String token : cleaned.split("[^a-z0-9]+")) {
-            if (token.length() >= 2 && !SEARCH_STOP_WORDS.contains(token) && keywords.size() < 5) {
-                keywords.add(token);
-            }
-        }
+        SearchFilterDto extracted = queryMatcher.extractFilter(query);
 
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("category", category);
-        result.put("minPrice", minPrice);
-        result.put("maxPrice", maxPrice);
-        result.put("keywords", keywords);
+        result.put("category", extracted.category());
+        result.put("minPrice", extracted.minPrice());
+        result.put("maxPrice", extracted.maxPrice());
+        result.put("keywords", extracted.keywords());
         return objectMapper.writeValueAsString(result);
     }
 
@@ -140,34 +106,49 @@ public class FallbackDemoAiProvider {
             questionSection = userPrompt.substring(qIdx + "Question:".length()).trim();
         }
 
+        String detectedCategory = queryMatcher.detectCategory(questionSection.toLowerCase(Locale.ROOT));
         List<String> qTokens = new ArrayList<>();
         for (String token : questionSection.toLowerCase(Locale.ROOT).split("[^a-z0-9]+")) {
             if (token.length() >= 3 && !RAG_STOP_WORDS.contains(token)) {
                 qTokens.add(token);
             }
         }
-        if (qTokens.isEmpty()) {
+        if (qTokens.isEmpty() && detectedCategory == null) {
             return "I don't know based on our current product catalog.";
         }
 
         String[] blocks = contextSection.split("---");
-        List<String> matchingLines = new ArrayList<>();
+        List<String> formattedItems = new ArrayList<>();
         for (String block : blocks) {
             String trimmed = block.trim();
             if (trimmed.isEmpty()) {
                 continue;
             }
             String lowerBlock = trimmed.toLowerCase(Locale.ROOT);
+            boolean categoryHit = detectedCategory != null
+                    && lowerBlock.contains(("category: " + detectedCategory).toLowerCase(Locale.ROOT));
             long hits = qTokens.stream().filter(lowerBlock::contains).count();
-            if (hits > 0) {
-                matchingLines.add(trimmed.replace("\n", " | "));
+            if (categoryHit || hits > 0) {
+                formattedItems.add(formatCatalogBlock(trimmed));
             }
         }
 
-        if (matchingLines.isEmpty()) {
+        if (formattedItems.isEmpty()) {
             return "I don't know based on our current product catalog.";
         }
-        return "Based on our ShopMesh catalog: " + String.join("; ", matchingLines.stream().limit(3).toList());
+        return "Here " + (formattedItems.size() == 1 ? "is the matching product" : "are all " + formattedItems.size() + " matching products")
+                + " in our catalog:\n" + String.join("\n", formattedItems);
+    }
+
+    private String formatCatalogBlock(String block) {
+        String name = extractLineValue(block, "Name:");
+        String category = extractLineValue(block, "Category:");
+        String price = extractLineValue(block, "Price:");
+        String stock = extractLineValue(block, "Stock:");
+        if (name.isBlank()) {
+            return "• " + block.replace("\n", " | ");
+        }
+        return String.format("• %s (%s) — ₹%s (%s in stock)", name, category, price, stock);
     }
 
     private String extractLineValue(String prompt, String prefix) {

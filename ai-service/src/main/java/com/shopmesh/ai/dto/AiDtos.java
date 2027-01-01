@@ -78,8 +78,17 @@ public record AiDtos() {
             String answer,
             List<Long> matchedProductIds,
             List<String> sources,
-            String provider
-    ) {}
+            String provider,
+            List<ProductSummaryDto> products
+    ) {
+        public AssistantResponse(
+                String answer,
+                List<Long> matchedProductIds,
+                List<String> sources,
+                String provider) {
+            this(answer, matchedProductIds, sources, provider, List.of());
+        }
+    }
 
     public record ReindexResponse(
             int indexedProducts,

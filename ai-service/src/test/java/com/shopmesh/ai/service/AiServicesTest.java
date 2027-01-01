@@ -131,8 +131,17 @@ class AiServicesTest {
         ProductSummaryDto shoe = new ProductSummaryDto(
                 1L, "Black Velocity Running Shoes", "Cushioned black mesh running shoes",
                 new BigDecimal("1799.00"), 25, "Footwear", null, true);
+        ProductSummaryDto sneaker = new ProductSummaryDto(
+                2L, "CloudStride Trail Sneakers", "Lightweight grey and black trail sneakers",
+                new BigDecimal("2499.00"), 18, "Footwear", null, true);
+        ProductSummaryDto sneaker2 = new ProductSummaryDto(
+                11L, "AeroFlex Marathon Shoes", "Carbon plate road shoes",
+                new BigDecimal("3299.00"), 12, "Footwear", null, true);
+        ProductSummaryDto watch = new ProductSummaryDto(
+                5L, "FitTrack AMOLED Smart Watch", "Heart-rate monitor smartwatch",
+                new BigDecimal("3999.00"), 20, "Electronics", null, true);
         when(productCatalogClient.searchProducts(null, null, null, null, 0, 50))
-                .thenReturn(new ProductPagedResponse(List.of(shoe), 0, 50, 1, 1));
+                .thenReturn(new ProductPagedResponse(List.of(shoe, sneaker, sneaker2, watch), 0, 50, 4, 1));
 
         Path storePath = tempDir.resolve("vector-store.json");
         RagAssistantService ragService = new RagAssistantService(
@@ -141,12 +150,17 @@ class AiServicesTest {
         ragService.reindexProducts();
         assertThat(storePath).exists();
 
-        AssistantResponse catalogAnswer = ragService.answerQuestion(
-                new AssistantRequest("Do you have black running shoes?"));
-        assertThat(catalogAnswer.answer()).contains("Black Velocity Running Shoes");
+        AssistantResponse allShoesAnswer = ragService.answerQuestion(
+                new AssistantRequest("i want a shoes"));
+        assertThat(allShoesAnswer.matchedProductIds()).containsExactlyInAnyOrder(1L, 2L, 11L);
+        assertThat(allShoesAnswer.products()).hasSize(3);
+        assertThat(allShoesAnswer.sources()).doesNotContain("FitTrack AMOLED Smart Watch");
+        assertThat(allShoesAnswer.answer()).contains("Black Velocity Running Shoes", "CloudStride Trail Sneakers", "AeroFlex Marathon Shoes");
 
         AssistantResponse offTopicAnswer = ragService.answerQuestion(
                 new AssistantRequest("What is the capital of France?"));
         assertThat(offTopicAnswer.answer()).isEqualTo(RagAssistantService.UNKNOWN_ANSWER);
+        assertThat(offTopicAnswer.products()).isEmpty();
+        assertThat(offTopicAnswer.sources()).isEmpty();
     }
 }
