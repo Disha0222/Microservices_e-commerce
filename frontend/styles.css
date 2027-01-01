@@ -146,9 +146,14 @@ body {
     align-items: center;
     gap: 0.4rem;
 }
-.logo-dot {
-    width: 14px; height: 14px; border-radius: 50%;
-    background: linear-gradient(135deg, var(--primary), var(--accent));
+.brand-logo {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    object-fit: cover;
+    border: 1px solid rgba(147, 197, 253, 0.25);
+    box-shadow: 0 4px 12px rgba(2, 6, 23, 0.4);
+    flex-shrink: 0;
 }
 
 .nav-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
