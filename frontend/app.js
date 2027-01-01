@@ -17,7 +17,7 @@ const state = {
     selectedCheckoutAddressId: null,
     editingAddressId: null,
     cartStep: 'cart',
-    paymentMethod: 'UPI_QR',
+    paymentMethod: 'UPI_COLLECT',
     upiIntent: null,
     checkoutShippingAddress: '',
     pendingCheckout: false,
@@ -1068,21 +1068,16 @@ function renderPaymentMethodSelection() {
         if (radio) radio.checked = selected;
     });
 
-    const isUpiCollect = state.paymentMethod === 'UPI_COLLECT';
-    document.getElementById('upiIdInputWrap').classList.toggle('hidden', !isUpiCollect);
+    const isUpi = state.paymentMethod === 'UPI_COLLECT';
+    document.getElementById('upiIdInputWrap').classList.toggle('hidden', !isUpi);
 
     const totalFormatted = `₹${getCartTotalAmount().toFixed(2)}`;
-    const isUpi = state.paymentMethod === 'UPI_QR' || state.paymentMethod === 'UPI_COLLECT';
     document.getElementById('directFailureWrap').classList.toggle('hidden', isUpi);
 
     const placeBtn = document.getElementById('placeOrderBtn');
-    if (isUpi) {
-        placeBtn.textContent = `Generate UPI QR & Pay ${totalFormatted} →`;
-    } else if (state.paymentMethod === 'COD') {
-        placeBtn.textContent = `Place COD Order (${totalFormatted})`;
-    } else {
-        placeBtn.textContent = `Checkout & Pay ${totalFormatted}`;
-    }
+    placeBtn.textContent = isUpi
+        ? `Continue to UPI Payment (${totalFormatted}) →`
+        : `Place COD Order (${totalFormatted})`;
 }
 
 document.querySelectorAll('input[name="paymentMethod"]').forEach(radio => {

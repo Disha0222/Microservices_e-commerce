@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ShopMesh | Microservices &amp; GenAI E-Commerce</title>
-    <link rel="stylesheet" href="styles.css?v=10" />
+    <link rel="stylesheet" href="styles.css?v=11" />
 </head>
 <body>
     <header class="topbar">
@@ -271,37 +271,21 @@
                 <div id="paymentMethodSection" class="stack-form payment-method-section">
                     <h4 class="checkout-subtitle">Choose Payment Option</h4>
 
-                    <label class="checkout-address-option selected" data-pm-card="UPI_QR">
-                        <input type="radio" name="paymentMethod" value="UPI_QR" checked />
+                    <label class="checkout-address-option selected" data-pm-card="UPI_COLLECT">
+                        <input type="radio" name="paymentMethod" value="UPI_COLLECT" checked />
                         <div>
-                            <strong>UPI QR / GPay, PhonePe, Paytm</strong>
-                            <span class="stock">Scan generated QR code or open UPI app directly (no third party)</span>
+                            <strong>UPI ID (GPay, PhonePe, Paytm)</strong>
+                            <span class="stock">Enter your UPI ID + pay via generated UPI QR or app link</span>
                         </div>
                     </label>
 
-                    <label class="checkout-address-option" data-pm-card="UPI_COLLECT">
-                        <input type="radio" name="paymentMethod" value="UPI_COLLECT" />
-                        <div>
-                            <strong>Pay via UPI ID (VPA)</strong>
-                            <span class="stock">Enter your UPI ID (e.g. name@okicici) + generate UPI QR / app link</span>
-                        </div>
-                    </label>
-
-                    <div id="upiIdInputWrap" class="upi-input-wrap hidden">
+                    <div id="upiIdInputWrap" class="upi-input-wrap">
                         <label>Your UPI ID (VPA) *
                             <input id="checkoutUpiId" type="text" maxlength="100" placeholder="e.g. yourname@okicici or 9876543210@ybl" />
                             <span id="checkoutUpiIdError" class="field-error hidden"></span>
                         </label>
-                        <span class="field-hint">Note: Direct push-collect notifications into GPay/PhonePe require a third-party gateway (Razorpay/Cashfree), so after validating your UPI ID we also provide a live UPI QR &amp; app link.</span>
+                        <span class="field-hint">We validate your UPI ID and generate a live UPI QR &amp; GPay/PhonePe link (no third-party gateway required).</span>
                     </div>
-
-                    <label class="checkout-address-option" data-pm-card="CARD_DEMO">
-                        <input type="radio" name="paymentMethod" value="CARD_DEMO" />
-                        <div>
-                            <strong>Debit / Credit Card (Demo)</strong>
-                            <span class="stock">Instant simulated card payment</span>
-                        </div>
-                    </label>
 
                     <label class="checkout-address-option" data-pm-card="COD">
                         <input type="radio" name="paymentMethod" value="COD" />
@@ -446,6 +430,6 @@
         </form>
     </aside>
 
-    <script src="app.js?v=10"></script>
+    <script src="app.js?v=11"></script>
 </body>
 </html>
