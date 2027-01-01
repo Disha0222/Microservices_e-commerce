@@ -1,4 +1,4 @@
-{$DOMAIN:localhost} {
+{$CADDY_ADDRESS:http://localhost} {
 	encode gzip
 
 	handle /api/* {

@@ -1,55 +1,69 @@
 services:
+  mysql:
+    restart: unless-stopped
+
   eureka-server:
+    restart: unless-stopped
     ports: !reset []
     environment:
       JAVA_OPTS: "-XX:+UseContainerSupport -Xmx192m"
 
   user-service:
+    restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: docker,prod
       JAVA_OPTS: "-XX:+UseContainerSupport -Xmx224m"
 
   product-service:
+    restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: docker,prod
       JAVA_OPTS: "-XX:+UseContainerSupport -Xmx224m"
 
   payment-service:
+    restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: docker,prod
       JAVA_OPTS: "-XX:+UseContainerSupport -Xmx192m"
 
   delivery-service:
+    restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: docker,prod
       JAVA_OPTS: "-XX:+UseContainerSupport -Xmx224m"
 
   order-service:
+    restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: docker,prod
       JAVA_OPTS: "-XX:+UseContainerSupport -Xmx256m"
 
   ai-service:
+    restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: docker,prod
       JAVA_OPTS: "-XX:+UseContainerSupport -Xmx256m"
 
   api-gateway:
+    restart: unless-stopped
     ports: !reset []
     environment:
       SPRING_PROFILES_ACTIVE: docker,prod
       JAVA_OPTS: "-XX:+UseContainerSupport -Xmx224m"
 
   frontend:
+    restart: unless-stopped
     ports: !reset []
 
   caddy:
     image: caddy:2-alpine
+    restart: unless-stopped
     ports:
       - "80:80"
       - "443:443"
     environment:
       DOMAIN: ${DOMAIN:-localhost}
+      CADDY_ADDRESS: ${CADDY_ADDRESS:-http://localhost}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

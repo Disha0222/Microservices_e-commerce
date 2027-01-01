@@ -103,6 +103,7 @@ Monolithic e-commerce backends tightly couple identity, catalog inventory, payme
 | `user-service` | `POST` | `/api/auth/register` | Public |
 | `user-service` | `POST` | `/api/auth/login` | Public |
 | `user-service` | `GET` | `/api/users/me` | Authenticated |
+| `user-service` | `GET/POST/PUT/DELETE` | `/api/users/me/addresses` | Authenticated |
 | `product-service` | `GET` | `/api/products?q=&category=&minPrice=&maxPrice=&page=&size=` | Public |
 | `product-service` | `GET` | `/api/products/{id}` | Public |
 | `product-service` | `POST` | `/api/products` | `ADMIN` |
@@ -112,6 +113,7 @@ Monolithic e-commerce backends tightly couple identity, catalog inventory, payme
 | `order-service` | `GET` | `/api/orders` | Authenticated (own orders) |
 | `order-service` | `GET` | `/api/orders/{id}` | Owner or `ADMIN` |
 | `order-service` | `POST` | `/api/orders/{id}/cancel` | Owner |
+| `payment-service` | `POST` | `/api/payments/upi/intent` | Authenticated (UPI QR + deep links) |
 | `payment-service` | `GET` | `/api/payments/order/{orderId}` | Owner or `ADMIN` |
 | `delivery-service` | `GET` | `/api/deliveries/order/{orderId}` | Owner or `ADMIN` |
 | `delivery-service` | `GET` | `/api/deliveries/{id}` | Owner or `ADMIN` |

@@ -2,7 +2,7 @@ function resolveApiBase() {
     const param = new URLSearchParams(window.location.search).get('api');
     if (param) return param.trim().replace(/\/+$/, '');
     const { hostname, port, origin } = window.location;
-    if (hostname && hostname !== 'localhost' && hostname !== '127.0.0.1' && !hostname.endsWith('github.io') && (!port || port === '80' || port === '443')) {
+    if (hostname && !hostname.endsWith('github.io') && (!port || port === '80' || port === '443')) {
         return origin;
     }
     return 'http://localhost:8080';
