@@ -134,12 +134,15 @@ Postman collection: [`postman/ShopMesh.postman_collection.json`](postman/ShopMes
 - **Live Storefront UI (GitHub Pages)**: https://disha0222.github.io/Microservices_e-commerce/
 - **GitHub Actions CI**: https://github.com/Disha0222/Microservices_e-commerce/actions *(runs `mvn -B test` including Testcontainers MySQL + packages all 8 services on every push to `main`)*
 
-### Option 1: Single VM (Oracle Cloud Always Free / VPS) — Recommended for Live Backend
+### Option 1: Single VM (Oracle Cloud Always Free / VPS, `shopmesh.com`) — Recommended for Live Backend
 Runs all 8 Java containers + MySQL + Caddy automatic HTTPS (`Caddyfile`):
+1. Point your DNS `A` records (`shopmesh.com` and `www.shopmesh.com`) to your server's public IP.
+2. In `.env`, set production secrets (`DB_ROOT_PASSWORD`, `DB_PASSWORD`, strong 32+ char `JWT_SECRET`), `DOMAIN=shopmesh.com`, `CADDY_ADDRESS="shopmesh.com, www.shopmesh.com"`, and `ALLOWED_ORIGINS="https://shopmesh.com,https://www.shopmesh.com"`.
+3. Start the production stack:
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 ```
-- Only ports `80` and `443` are exposed publicly via Caddy.
+- Only ports `80` and `443` are exposed publicly via Caddy (automatic Let's Encrypt HTTPS for `https://shopmesh.com`).
 - JVM heap limits (`-Xmx192m` / `-Xmx256m`) keep container memory footprints predictable.
 - Schedule daily backups via cron: `mysqldump -u root -p"$DB_ROOT_PASSWORD" --all-databases > backup.sql`.
 

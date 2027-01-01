@@ -1,3 +1,5 @@
+# Production domain: set CADDY_ADDRESS="shopmesh.com, www.shopmesh.com" in .env once DNS points to your server (enables automatic HTTPS).
+# Defaults to http://localhost for local production testing.
 {$CADDY_ADDRESS:http://localhost} {
 	encode gzip
 
