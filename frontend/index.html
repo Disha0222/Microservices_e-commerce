@@ -4,22 +4,29 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ShopMesh | Microservices &amp; GenAI E-Commerce</title>
-    <link rel="icon" type="image/png" href="logo.png?v=14" />
-    <link rel="apple-touch-icon" href="logo.png?v=14" />
-    <link rel="stylesheet" href="styles.css?v=14" />
+    <link rel="icon" type="image/png" href="logo.png?v=15" />
+    <link rel="apple-touch-icon" href="logo.png?v=15" />
+    <link rel="stylesheet" href="styles.css?v=15" />
 </head>
 <body>
     <header class="topbar">
-        <button type="button" class="brand brand-btn" id="brandHomeBtn" title="Go to Catalog">
-            <img src="logo.png?v=14" alt="ShopMesh logo" class="brand-logo" width="42" height="42" />
-            <div>
-                <h1>ShopMesh</h1>
-                <p>Microservices E-Commerce + Spring AI</p>
-            </div>
-        </button>
+        <div class="topbar-left">
+            <button type="button" class="brand brand-btn" id="brandHomeBtn" title="Go to Catalog">
+                <img src="logo.png?v=15" alt="ShopMesh logo" class="brand-logo" width="42" height="42" />
+                <div>
+                    <h1>ShopMesh</h1>
+                    <p>Microservices E-Commerce + Spring AI</p>
+                </div>
+            </button>
+            <button type="button" class="location-pill" id="headerLocationBtn" title="Choose or add your delivery address">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/>
+                </svg>
+                <span id="headerLocationText">Select delivery address</span>
+            </button>
+        </div>
         <div class="nav-actions">
             <button class="btn btn-ghost tab-btn active" data-tab="catalog">Catalog</button>
-            <button class="btn btn-ghost tab-btn" data-tab="addresses" id="addressesTabBtn">Addresses</button>
 
             <!-- Flipkart-style Login & Account Dropdown -->
             <div class="account-menu-wrap" id="accountMenuWrap">
@@ -433,6 +440,6 @@
         </form>
     </aside>
 
-    <script src="app.js?v=14"></script>
+    <script src="app.js?v=15"></script>
 </body>
 </html>

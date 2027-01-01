@@ -31,6 +31,8 @@ const els = {
     accountMenuBtn: document.getElementById('accountMenuBtn'),
     accountBtnLabel: document.getElementById('accountBtnLabel'),
     accountDropdown: document.getElementById('accountDropdown'),
+    headerLocationBtn: document.getElementById('headerLocationBtn'),
+    headerLocationText: document.getElementById('headerLocationText'),
     cartCount: document.getElementById('cartCount'),
     toast: document.getElementById('toastBanner'),
     productGrid: document.getElementById('productGrid'),
@@ -112,6 +114,21 @@ document.addEventListener('click', (e) => {
 });
 
 document.getElementById('brandHomeBtn').onclick = () => switchTab('catalog');
+els.headerLocationBtn.onclick = () => switchTab('addresses');
+
+function renderHeaderLocation() {
+    if (state.token && state.addresses.length) {
+        const preferred = state.addresses.find(a => a.id === state.selectedCheckoutAddressId)
+            || state.addresses.find(a => a.isDefault)
+            || state.addresses[0];
+        const summary = `Deliver to ${preferred.addressLine1}, ${preferred.city} - ${preferred.postalCode}`;
+        els.headerLocationText.textContent = summary;
+        els.headerLocationBtn.title = preferred.formattedAddress || summary;
+    } else {
+        els.headerLocationText.textContent = 'Select delivery address';
+        els.headerLocationBtn.title = 'Choose or add your delivery address';
+    }
+}
 
 function renderAuthArea() {
     const isLoggedIn = Boolean(state.user && state.token);
@@ -191,6 +208,7 @@ function renderAuthArea() {
             switchTab(btn.dataset.tab);
         });
     });
+    renderHeaderLocation();
 }
 
 function renderCartBadge() {
@@ -682,6 +700,7 @@ async function fetchMyAddresses() {
     if (!state.token) {
         state.addresses = [];
         state.selectedCheckoutAddressId = null;
+        renderHeaderLocation();
         return [];
     }
     try {
@@ -693,6 +712,7 @@ async function fetchMyAddresses() {
     } catch {
         state.addresses = [];
     }
+    renderHeaderLocation();
     return state.addresses;
 }
 
@@ -834,6 +854,7 @@ window.deleteSavedAddress = async (id) => {
 
 window.useAddressForCheckout = async (id) => {
     state.selectedCheckoutAddressId = id;
+    renderHeaderLocation();
     await openCartDrawer('address');
 };
 
@@ -1038,6 +1059,7 @@ function renderCheckoutAddressStep() {
 
 window.selectCheckoutAddress = (choice) => {
     state.selectedCheckoutAddressId = choice;
+    renderHeaderLocation();
     renderCheckoutAddressStep();
 };
 
