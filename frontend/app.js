@@ -59,6 +59,9 @@ function showToast(msg, isError = false) {
 
 async function apiFetch(path, options = {}) {
     const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+    if (state.apiBase.includes('ngrok')) {
+        headers['ngrok-skip-browser-warning'] = '1';
+    }
     const sentToken = Boolean(state.token && !options.skipAuth);
     if (sentToken) {
         headers['Authorization'] = `Bearer ${state.token}`;

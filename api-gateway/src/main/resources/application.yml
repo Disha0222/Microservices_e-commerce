@@ -51,7 +51,7 @@ app:
   jwt:
     secret: ${JWT_SECRET:shopmesh_dev_secret_key_change_me_minimum_32_characters_long}
   cors:
-    allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5500,http://localhost:3000,http://localhost:80,http://localhost,https://shopmesh.com,https://www.shopmesh.com}
+    allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5500,http://localhost:3000,http://localhost:80,http://localhost,https://disha0222.github.io,https://consensus-padded-surface.ngrok-free.dev,https://*.ngrok-free.dev,https://*.ngrok-free.app,https://shopmesh.com,https://www.shopmesh.com}
 
 management:
   endpoints:
