@@ -22,7 +22,10 @@ public class AiJsonSanitizer {
             "electronics", "Electronics",
             "accessories", "Accessories",
             "apparel", "Apparel",
-            "home office", "Home Office"
+            "home office", "Home Office",
+            "wall decor", "Wall Decor",
+            "decor", "Wall Decor",
+            "home decor", "Wall Decor"
     );
 
     private static final BigDecimal MAX_PRICE_BOUND = new BigDecimal("1000000");

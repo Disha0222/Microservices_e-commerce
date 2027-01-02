@@ -48,13 +48,18 @@ public class CatalogQueryMatcher {
         CATEGORY_SYNONYMS.put("Home Office", Set.of(
                 "stand", "stands", "desk", "desks", "riser", "office", "ergonomic"
         ));
+        CATEGORY_SYNONYMS.put("Wall Decor", Set.of(
+                "wall", "sticker", "stickers", "decal", "decals", "poster", "posters",
+                "decor", "wallpaper", "wallart"
+        ));
     }
 
     private static final Set<String> BROAD_CATEGORY_WORDS = Set.of(
             "shoe", "shoes", "sneaker", "sneakers", "footwear",
             "electronic", "electronics", "gadget", "gadgets", "audio",
             "accessory", "accessories", "apparel", "cloth", "clothes", "clothing",
-            "office", "home"
+            "office", "home",
+            "wall", "sticker", "stickers", "decor", "decal", "decals", "poster", "posters", "wallpaper"
     );
 
     private static final Set<String> QUERY_STOP_WORDS = Set.of(
@@ -248,7 +253,7 @@ public class CatalogQueryMatcher {
                         .filter(c -> c != null && !c.isBlank())
                         .forEach(categories::add);
             }
-            String cats = categories.isEmpty() ? "Footwear, Electronics, Accessories, Apparel, Home Office" : String.join(", ", categories);
+            String cats = categories.isEmpty() ? "Footwear, Electronics, Accessories, Apparel, Home Office, Wall Decor" : String.join(", ", categories);
             return Optional.of("I couldn't find that item in our current catalog. Right now we carry: " + cats
                     + ". Try asking for shoes, wireless headphones, smartwatches, backpacks, jackets, or items under a budget like \"under 1500\".");
         }

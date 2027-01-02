@@ -24,7 +24,7 @@ public class NaturalLanguageSearchService {
     private static final String SYSTEM_PROMPT = """
             TASK:NATURAL_SEARCH
             Convert the shopping query into a strict JSON filter object:
-            {"category": null or one of ["Footwear","Electronics","Accessories","Apparel","Home Office"],
+            {"category": null or one of ["Footwear","Electronics","Accessories","Apparel","Home Office","Wall Decor"],
              "minPrice": number or null,
              "maxPrice": number or null,
              "keywords": ["word1", "word2"]}
